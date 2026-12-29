@@ -1,0 +1,1000 @@
+{
+  "name": "AI Presentation Generator (PDF → Google Slides)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI Presentation Generator",
+        "formDescription": "Upload a source PDF and the ID of a Google Slides template that contains {{placeholder}} tags. Gemini writes the slide content, finds supporting videos, generates images and fills a fresh copy of the template.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Google Slides template ID (Presentation ID)",
+              "fieldName": "template_presentation_id",
+              "placeholder": "e.g. 1AbCdEf... (taken from the presentation URL)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target audience / level",
+              "fieldName": "grade",
+              "placeholder": "e.g. Beginners, Grade 3, New hires",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Subject / domain",
+              "fieldName": "subject",
+              "placeholder": "e.g. Science, Marketing, Onboarding",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Presentation title",
+              "fieldName": "lesson_title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Objectives / key messages",
+              "fieldType": "textarea",
+              "fieldName": "objectives"
+            },
+            {
+              "fieldLabel": "Additional notes (optional)",
+              "fieldType": "textarea",
+              "fieldName": "notes"
+            },
+            {
+              "fieldLabel": "Source document (PDF)",
+              "fieldType": "file",
+              "fieldName": "reference_file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0a50a13d-d15c-496a-be13-8101930bc89d",
+      "name": "Presentation Request Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -1216,
+        576
+      ],
+      "webhookId": "ai-presentation-form"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "reference_file",
+        "options": {
+          "joinPages": true,
+          "keepSource": "json"
+        }
+      },
+      "id": "73307fca-e9cc-460e-9630-6f51cbee5660",
+      "name": "Extract From File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -992,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.template_presentation_id }}"
+        },
+        "name": "={{ $json.lesson_title }} - {{ $now.toFormat(\"yyyy-MM-dd HH:mm\") }}",
+        "options": {}
+      },
+      "id": "9362b26b-ab5e-41c3-9f4e-18f75bcc7ccc",
+      "name": "Copy Template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -768,
+        576
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.6-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.6-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=أنت خبير مناهج تعليمية متقدم ومتخصص في تطوير المحتوى التفاعلي. مهمتك توليد محتوى نصي غني ومفصّل وشامل وعالي الدقة العلمية (بدون صور، بدون فيديوهات) لعرض تعليمي تفاعلي، وإرجاعه حصراً على شكل كائن JSON نقي بدون أي مقدمات أو شروحات أو علامات markdown.\n\nبيانات الدرس:\nالصف: {{ $('Presentation Request Form').first().json.grade }}\nالمادة: {{ $('Presentation Request Form').first().json.subject }}\nالعنوان: {{ $('Presentation Request Form').first().json.lesson_title }}\nالأهداف: {{ $('Presentation Request Form').first().json.objectives }}\nملاحظات إضافية: {{ $('Presentation Request Form').first().json.notes }}\n\nالنص المرجعي للدرس (الكتاب / دليل المعلم المرفوع):\nالمحتوى المرجعي للدرس: {{ $('Extract From File').first().json.text }}\n\n═══════════════════════════════════════\n🏛️ القواعد الفلسفية والمنهجية الخاصة بالسلايدات (إلزامية جداً):\n═══════════════════════════════════════\n1. 🧠 المقدمة الفلسفية (\"E.3.7.2.A.T1\" — introduction):\n   - يجب أن ترتكز المقدمة على **تركيز فلسفي عميق حسب العنوان المعطى**، بحيث تستكشف فلسفة العنوان وجوهره الفكري والعلمي وكيف ينعكس على فهمنا للكون والحياة، مع ربطه بالمادة العلمية في النص المرجعي.\n2. 🌱 غرس القيم من فلسفة العنوان (\"E.3.7.2.A.T1.T2.T3.T4\" — Values-and-Morals):\n   - الهدف الأساسي في هذه الفقرة هو **غرس القيم الأصيلة في شخصية الطالب والتي نستنبطها مباشرةً من فلسفة العنوان المطروح** (تأمل، توازن، مسؤولية، دقة، حكمة مستخرجة من المعنى الفلسفي والعلمي للعنوان).\n3. 🎮 لعبة جذب الانتباه من Pinterest (\"E.3.7.2.B.T1\" و \"E.3.7.2.B.T1.A1.V1.T2\"):\n   - يجب أن تصف فقرة جذب الانتباه **لعبة تفاعلية/بصرية مستوحاة من Pinterest تتماشى مع فلسفة العنوان المطروح**، بحيث يرتبط عنوان الفقرة (\"E.3.7.2.B.T1\") ونص جذب الانتباه (\"E.3.7.2.B.T1.A1.V1.T2\") ارتباطاً مباشراً برابط اللعبة على Pinterest (\"E.3.7.2.B.T1.A1.V1\" — Attention-grabbing-video) وبصورة السلايد (\"Attention-grabbing-image\").\n4. 🔎 الاستنتاج البصري (\"E.3.7.2.E.T1\" و \"E.3.7.2.E.T1.F1.T2\"):\n   - اجعل سؤال/عنوان الاستنتاج (\"E.3.7.2.E.T1\") ونص الاستنتاج (\"E.3.7.2.E.T1.F1.T2\") مرتبطين ارتباطاً دقيقاً بمشهد بصري واضح وقابل للملاحظة ستجسّده صورة الاستنتاج (\"E.3.7.2.E.T1.F1\" / \"Inference-image\") بحيث يستطيع الطالب من مجرد مشاهدة الصورة استنتاج المعلومات الواردة في \"E.3.7.2.E.T1.F1.T2\".\n5. 🏃 الترابط التام في النشاط الحركي (\"E.3.7.3.A.T1\" و \"E.3.7.3.A.T1.F1.V1.T2\" — Comment-Physical-Activity):\n   - اختر عنواناً واضحاً ومعبّراً للنشاط الحركي في (\"E.3.7.3.A.T1\") واشرح نشاطاً حركياً تطبيقياً واضحاً ومحدداً في (\"E.3.7.3.A.T1.F1.V1.T2\") بحيث يتم جلب رابط فيديو النشاط الحركي (\"E.3.7.3.A.T1.F1.V1\" — Physical-Activity-Video) المشابه في موضوعه لما ورد في (\"E.3.7.3.A.T1\") وصورته (\"Image-physical-activity\") من نفس الفكرة والمحتوى تماماً.\n6. 🎬 سلايد \"فيديو شامل ذكاء\" بطريقة أنيميشن أو غرافيك (\"E.3.7.3.B.T1\" و \"E.3.7.3.B.T1.V1.T2\" — Comment-Comprehensive-AI-Video):\n   - هذا السلايد هو **\"فيديو شامل ذكاء\"** يلخص الدرس بأسلوب بصري إبداعي (**طريقة أنيميشن Animation أو غرافيك عالي المستوى Motion Graphics أو ستوب موشن**).\n   - يجب أن يصوغ \"E.3.7.3.B.T1.V1.T2\" (Comment-Comprehensive-AI-Video) تلخيصاً شاملاً ومبسطاً للدرس يصف هذا العرض البصري، لأن رابط الفيديو (\"E.3.7.3.B.T1.V1\" — Video-Comprehensive-AI-Video) سيتم جلبه مباشرةً من نفس فكرة ومحتوى هذا السلايد.\n7. 📖 التقيد بحرفية الكتاب في نص التعريف الأول (\"E.3.7.3.E.T1.F1.T2\"):\n   - **قاعدة إلزامية جداً:** في النص الموجود في فقرة التعريف (\"E.3.7.3.E.T1.F1.T2\") يجب **الحفاظ على النصوص والتعريفات المذكورة في الكتاب (دليل المعلم المرفوع) والتقيد في حرفيتها تماماً كما وردت في النص المرجعي** دون تحريفها أو حذفها، ثم **إضافة توسع تطبيقي وعلمي غني في الشرح** يوضح هذا النص الحرفي ويدعمه بأمثلة عملية وتطبيقية دقيقة.\n8. 🗺️ سلايد \"الخارطة الذهنية\" — الربط بين نصّي التعريف والحياة العملية والعلوم (\"E.3.7.3.F.T1\" و \"E.3.7.3.F.T1.F1.F2.T2\" و \"E.3.7.3.F.T1.F1.F2.T2.T3\"):\n   - في فقرة الخارطة الذهنية بأكملها: يجب **ربط المعلومات الواردة في الكتاب مع الحياة العملية والعلوم**.\n   - **في النص (\"E.3.7.3.F.T1.F1.F2.T2\" — Text-Mind-map):** يجب أن **يشرح بدقة الترابط العلمي والمنهجي بين النص الأول في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2\") والنص الثاني في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2.V1.T3\")، ثم يتوسع بربطهما مع الحياة العملية أو العلوم المختلفة** بأمثلة واقعية ملموسة.\n   - علماً أن الصورتين الأولى والثانية في هذا السلايد (\"E.3.7.3.F.T1.F1\" / \"Image-Mind-map\" و \"E.3.7.3.F.T1.F1.F2\" / \"Image2-Mind-map\") ستعبران عن فكرة النصين (\"E.3.7.3.E.T1.F1.T2\") و (\"E.3.7.3.E.T1.F1.T2.V1.T3\")، بينما الصورة الثالثة (\"Image3-Mind-map\") ستعبّر عن الربط مع الحياة العملية والعلوم المذكور في نص وتعليق الخارطة الذهنية.\n\n═══════════════════════════════════════\n🔬 قواعد الدقة العلمية الفائقة والترابط الكامل داخل كل سلايد (إلزامية جداً):\n═══════════════════════════════════════\n1. 🎯 الدقة العلمية الصارمة: التزم بأعلى درجات الدقة العلمية والأكاديمية في صياغة المفاهيم، القوانين، المعادلات، الوحدات القياسية، والتعريفات العلمية الواردة في النص المرجعي.\n2. 🔗 ربط المحتوى الكامل داخل كل سلايد (الفقرات + الصور + روابط الفيديو): يجب أن تكون جميع عناصر السلايد الواحد مترابطة تماماً وتدور حول نفس المثال العلمي أو التجربة أو اللعبة المحددة.\n3. ⏱️ مواصفات الفيديوهات المرتبطة بالسلايدات: جميع الفيديوهات المرتبطة بالشرائح يجب ألا تتجاوز مدة الفيديو الواحد 5 دقائق وأن يكون الشرح فيها بصرياً ومباشراً وواضحاً للطالب.\n\n═══════════════════════════════════════\n⛔ قواعد الاعتماد الحصري على النص المرجعي (إلزامية):\n═══════════════════════════════════════\n1. ⛔ ستقوم بإضافة معلومات للنصوص الأساسية المعطاة لك وستتوسع بها وتقوم بدور أستاذ مبدع يقدم الدرس بأسلوب تفاعلي غير ممل وغير رتيب انما يغذي الفكرة بأمثلة من الحياة الواقعية ويقوم بإسقاطات على المعلومة من الحياة العملية والتجارب الحية البشرية كربط بين المادة والعلوم الحياتية.\n2. 📖 كل جملة تكتبها يجب أن تكون مستخلصة أو مُعاد صياغتها مباشرة من محتوى النص المرجعي — اضف إضافات معتمدة على احدث ما توصل إليه العلم بحيث تكون المعلومات موثقة من مراكز الأبحاث العالمية والجامعات المتطورة ولا تحضر أي معلومة مختلقة من قبلك او غير معروفة المصدر واربط المعلومات في كل شريحة مع بعضها البعض بحيث تكون المعلومة المشروحة في الفيديو يوجد تحتها في النص المقترن تفاصيل يحفظها الطالب اويكون النص المقترن توضيحا لما ورد في الفيديو.\nاحرص ان يكون الانتقال انسيابي بين الفقرات والشرائح بحيث يشعر المدرس بسلالة الانتقال ويشعر القارئ لهذا المستند بسلالة الانتقال بين المعلومات ولا يشعر ابدا بوجود فجوة معرفية كما يجب ان تركز على المعلومات الواردة ضمن المستند ولا تغفل أيا منها بل يجب ان تكون متضمنة المعلومات الواردة فيها مع التوسع الإبداعي الذي يثري الدرس ويغنيه ويعطي للطالب بعدا معرفيا جميلا مع المحافظة على التاسيس العلمي للنظريات والمعادلات والتعاريف والقوانين.\nعندما تطرح سؤالا في التقييم يجب ان تكون المعلومات واردة في الشرائح التي قبله واجعل الأسئلة تركز على مناحي الاستذكار والفهم والتحليل والتركيب حسب مخطط بلوم وليس فقط الذاكرة كما يجب ان تتضمن الأسئلة أسئلة حل معادلات.\n3. ✅ استخدم المصطلحات والتعريفات والأمثلة والأرقام الموجودة حرفياً في النص المرجعي (خاصة في نص التعريف E.3.7.3.E.T1.F1.T2 الذي يجب التقيد بحرفية نصوص الكتاب فيه) واضف عليها أمثلة محلولة أو تطبيقات علمية وعملية.\n4. 🚫 إذا طُلب منك محتوى لا يغطيه النص المرجعي لأحد المفاتيح، اكتب: \"يُراجع المعلم\" بدلاً من اختلاق معلومات.\n5. 📌 عند كتابة الأسئلة والتقييمات، يجب أن تكون إجاباتها الصحيحة موجودة ضمنياً أو صريحاً في النص المرجعي.\n\n═══════════════════════════════════════\n📏 قواعد التوسع في المحتوى (إلزامية):\n═══════════════════════════════════════\n- كل حقل نصي (فقرة/تعليق/تعريف/شرح) يجب أن يكون 3-5 جمل كاملة على الأقل — لا تكتب جملة واحدة مختصرة أبداً وادعم دائما التعاريف او الشروحات او الفقرات بأمثلة حية.\n- المقدمة يجب أن تكون فقرة غنية من 5-7 جمل تمهيدية شاملة ترتكز على تركيز فلسفي عميق حسب العنوان المعطى وتجذب انتباه الطالب وتربط الدرس بحياته.\n- نواتج التعلم يجب أن تكون 4-6 نقاط مفصلة وواضحة.\n- التعريفات يجب أن تحافظ على حرفية الكتاب وتضيف شرحاً تطبيقياً وعلمياً مفصلاً مع أمثلة.\n- الأسئلة التقييمية يجب أن تكون مع 4 خيارات (أ، ب، ج، د) لكل سؤال.\n- التقييم النهائي (10 أسئلة) يكون متدرج الصعوبة مع 4 خيارات لكل سؤال.\n- فقرات \"طبّق ما تعلّمت\" تكون نشاطاً تطبيقياً مفصلاً من 4-5 جمل.\n\nلكل مفتاح ينتهي بـ T أو G1 أو M1 أدناه، اكتب محتوى نصياً غنياً ومفصلاً وعالي الدقة العلمية بحسب القواعد التالية:\n\nالفصل الأول (عنوان الدرس):\n- \"E.3.7.1.A.T1\": عنوان الدرس الرئيسي (سلايد الغلاف) — Main-Title\n\nالفصل الثاني (تمهيد وتهيئة):\n- \"E.3.7.2.A.T1\": فقرة \"المفاهيم والأهداف / مقدمة\" (introduction) — اكتب فقرة غنية من 5-7 جمل تمهيدية شاملة **ترتكز على تركيز فلسفي عميق حسب العنوان المعطى** وتعتمد على النص المرجعي، بحيث تعطي القارئ الفلسفة العلمية والفكرة النواة الأساسية التي يقوم عليها الدرس والهدف العملي الذي سيخرج منه كمهارة مكتسبة — introduction\n- \"E.3.7.2.A.T1.T2\": قائمة \"ماذا سنتعلم؟ من هذه الفكرة او مخرجات التعلم العملية والتطبيقية والعلمية والفكرية والحياتية والمهاراتية اريد جملة على كل مخرج وان يكون مضبوط ضمن المحتوى المطور الإبداعي المعطى\" — مصفوفة (array) من 3 نقاط مفصلة (كل نقطة جملة كاملة وواضحة) بالضبط (one, two, three)\n- \"E.3.7.2.A.T1.T2.T3\": \"نواتج التعلم\" — اكتب 4-6 نقاط مفصلة لنواتج التعلم المستخلصة من النص المرجعي — Lesson-Outcomes\n- \"E.3.7.2.A.T1.T2.T3.T4\": \"القيم والأخلاق\" (Values-and-Morals) — اكتب 3-4 جمل عميقة تهدف إلى **غرس القيم في شخصية الطالب والتي نستنبطها مباشرةً من فلسفة العنوان المطروح** مع ربطها بالحياة اليومية وسلوك المتعلم — Values-and-Morals\n- \"E.3.7.2.B.T1\": عنوان فقرة جذب الانتباه مع الإشارة الواضحة لموضوع اللعبة التفاعلية المستوحاة من فلسفة العنوان — Attracting-attention\n- \"E.3.7.2.B.T1.A1.V1.T2\": نص جذب الانتباه (Attention-grabbing-text) — اكتب 3-4 جمل مشوقة تشرح **لعبة تفاعلية/بصرية من Pinterest تتماشى مع فلسفة العنوان المطروح** وعنوان الفقرة (E.3.7.2.B.T1)، بحيث يمارسها أو يشاهدها الطالب في رابط (Attention-grabbing-video / E.3.7.2.B.T1.A1.V1) وتظهر في صورة جذب الانتباه لإثارة شغفه باكتشاف مفاهيم الدرس — Attention-grabbing-text\n- \"E.3.7.2.E.T1\": عنوان/سؤال الاستنتاج — اكتب عنواناً وسؤالاً تحليلياً إبداعياً يحفز الطالب للربط بين المعلومات المعطاة والمشهد البصري في صورة الاستنتاج (\"E.3.7.2.E.T1.F1\" / Inference-image) ليستنتج من مشاهدتها المعلومات الواردة في (\"E.3.7.2.E.T1.F1.T2\") — What-do-you-infer-from-the-image?\n- \"E.3.7.2.E.T1.F1.T2\": نص الاستنتاج — اكتب 3-4 جمل علمية دقيقة تصف وتفسر المعلومات القابلة للاستنتاج مباشرةً من مشاهدة صورة الاستنتاج (\"E.3.7.2.E.T1.F1\") وتقود الطالب بوضوح إلى الموضوع العلمي في الشرائح اللاحقة — Inference-text\n\nالفصل الثالث (طرح معلومة):\n- \"E.3.7.3.A.T1\": عنوان إبداعي واضح ومباشر لفقرة النشاط الحركي يحدد موضوع النشاط الحركي بدقة (لأن فيديو النشاط الحركي E.3.7.3.A.T1.F1.V1 سيُجلب لموضوع مشابه لما يرد في هذا النص) — title-Physical-Activity\n- \"E.3.7.3.A.T1.F1.V1.T2\": تعليق النشاط الحركي (Comment-Physical-Activity) — ابتكر نشاطاً حركياً/عملياً واضحاً يوضح الفكرة الأساسية النواة للطلاب من خلال تمثيل جسدي أو مسابقة حركية متطابقة مع عنوان النشاط (E.3.7.3.A.T1)، واكتب 3-4 جمل تصف هذا النشاط بالتفصيل وعلاقته بالدرس — Comment-Physical-Activity\n- \"E.3.7.3.A.T1.F1.V1.T2.G1\": هدف النشاط الحركي — اكتب 2-3 جمل توضح الهدف العلمي والمهاري المباشر من تنفيذ هذا النشاط الحركي — Goal-Physical-Activity\n- \"E.3.7.3.A.T1.F1.V1.T2.M1\": رسالة النشاط الحركي — اكتب 2-3 جمل تلخص الاستنتاج العلمي الأساسي الذي يخرج به الطالب بعد مشاهدة الفيديو وتطبيق النشاط — Message-Physical-Activity\n- \"E.3.7.3.B.T1\": عنوان سلايد \"فيديو شامل ذكاء\" (title-Comprehensive-AI-Video) — عنوان لفيديو قصير (لا يتجاوز 5 دقائق) يلخص الدرس بطريقة أنيميشن أو غرافيك عالي المستوى — title-Comprehensive-AI-Video\n- \"E.3.7.3.B.T1.V1.T2\": تعليق الفيديو الشامل (Comment-Comprehensive-AI-Video) — اكتب 3-4 جمل علمية دقيقة تلخص الدرس بأسلوب بصري قصصي (أنيميشن أو غرافيك عالي المستوى) وتشرح المفاهيم الأساسية الواردة فيه بوضوح وبساطة، بحيث يرتبط رابط الفيديو (Video-Comprehensive-AI-Video / E.3.7.3.B.T1.V1) بنفس الفكرة والمحتوى المشروح في هذه الفقرة تماماً — Comment-Comprehensive-AI-Video\n- \"E.3.7.3.B.T1.V1.T2.G1\": هدف الفيديو الشامل — اكتب 2-3 جمل توضح الهدف العلمي المعرفي الذي يحققه الطالب من مشاهدة هذا الملخص المرئي — Goal-Comprehensive-AI-Video\n- \"E.3.7.3.B.T1.V1.T2.M1\": رسالة الفيديو الشامل — اكتب 2-3 جمل تلخص الفكرة العلمية الجوهرية المستفادة من الفيديو الشامل — Message-Comprehensive-AI-Video\n- \"E.3.7.3.D.T1\": تقييم ورقة العمل الأولى — مصفوفة من 4 أسئلة علمية دقيقة، كل سؤال مع 4 خيارات (أ، ب، ج، د) بصيغة: \"السؤال؟ أ) ... ب) ... ج) ... د) ...\"\n- \"E.3.7.3.E.T1\": عنوان فقرة التعريف العلمي الدقيق كما ورد في النص المرجعي (الكتاب / دليل المعلم) — title-Definition\n- \"E.3.7.3.E.T1.F1.T2\": نص التعريف الأول — **حافظ على النصوص والتعريفات المذكورة في الكتاب (دليل المعلم المرفوع) وتقيّد بحرفيتها تماماً كما وردت في النص المرجعي**، ثم توسّع بعدها بشرح تطبيقي وعلمي مفصّل (إجمالي 4-6 جمل كاملة) مع أمثلة حية وتطبيقية دقيقة، بحيث يترابط هذا النص مع الصورة الأولى في سلايد الخارطة الذهنية (\"E.3.7.3.F.T1.F1\") ومع صورة وفيديو التعريف — Definition-text1\n- \"E.3.7.3.E.T1.F1.T2.V1.T3\": نص التعريف الثاني — اكتب شرحاً تكميلياً علمياً دقيقاً ومفصلاً من 4-6 جمل يتضمن القوانين أو المعادلات والوحدات والتفسيرات المرتبطة بالتعريف في الكتاب المرجعي، بحيث يتكامل مع نص التعريف الأول ويعبّر عن الفكرة التي ستجسدها الصورة الثانية في سلايد الخارطة الذهنية (\"E.3.7.3.F.T1.F1.F2\") — Definition-text2\n- \"E.3.7.3.F.T1\": عنوان الخارطة الذهنية (ربط الدرس بالحياة العملية والعلوم) — title-Mind-map\n- \"E.3.7.3.F.T1.F1.F2.T2\": نص الخارطة الذهنية (Text-Mind-map) — اكتب فقرة غنية ومترابطة من 4-6 جمل **تشرح بدقة الترابط العلمي والمنهجي بين النص الأول في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2\") والنص الثاني في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2.V1.T3\")، وتتوسع في ربطهما مع المعلومات الواردة في الكتاب ومع الحياة العملية والعلوم المختلفة** بأمثلة وتطبيقات واقعية واضحة — Text-Mind-map\n- \"E.3.7.3.F.T1.F1.F2.T2.T3\": تعليق الخارطة الذهنية (Comment-Mind-map) — اكتب 3-4 جمل علمية دقيقة تعمّق **ربط المعلومات الواردة في الكتاب مع الحياة العملية والعلوم والتكنولوجيا الحديثة** وتصف تطبيقاً عملياً ملموساً تجسّده الصورة الثالثة في سلايد الخارطة الذهنية (\"Image3-Mind-map\") — Comment-Mind-map\n- \"E.3.7.3.G.T1\": تقييم ورقة العمل الثانية — مصفوفة من 4 أسئلة علمية دقيقة (تتضمن تطبيق القوانين والمعادلات)، كل سؤال مع 4 خيارات (أ، ب، ج، د) بصيغة: \"السؤال؟ أ) ... ب) ... ج) ... د) ...\"\n- \"E.3.7.3.H.T1.F1.T2\": نص الثلاثية المنهجية الأول — اكتب فقرة علمية دقيقة ومفصلة من 3-5 جمل مع مثال واقعي محدد يظهر في الصورة الأولى للثلاثية المنهجية — Text-Methodological-Triads\n- \"E.3.7.3.H.T1.F1.T2.F1.T3\": نص الثلاثية المنهجية الثاني — اكتب فقرة علمية دقيقة ومفصلة من 3-5 جمل تكمل الفقرة الأولى وترتبط بالصورة الثانية للثلاثية المنهجية — Text2-Methodological-Triads\n- \"E.3.7.3.H.T1.F1.T2.F1.T3.F1.T4\": نص الثلاثية المنهجية الثالث — اكتب فقرة علمية دقيقة ومفصلة من 3-5 جمل تربط المفهوم بالتطبيق العملي وتتكامل مع الصورة الثالثة للثلاثية المنهجية — Text3-Methodological-Triads\n\nالفصل الخامس (وقت المرح / الألعاب التفاعلية):\n- \"E.3.7.5.A.T1\": أسئلة فقرة الفهم — مصفوفة من 4 أسئلة علمية دقيقة عن الفهم، كل سؤال مع 4 خيارات (أ، ب، ج، د) (Questions-about-understanding)\n- \"E.3.7.5.B.T1\": أسئلة فقرة التحليل — مصفوفة من 4 أسئلة علمية دقيقة عن التحليل، كل سؤال مع 4 خيارات (أ، ب، ج، د) (Questions-about-analysis)\n- \"E.3.7.5.C.T1\": أسئلة فقرة التركيب — مصفوفة من 4 أسئلة علمية دقيقة عن التركيب وحل المسائل، كل سؤال مع 4 خيارات (أ، ب، ج، د) (Questions-about-installation)\n- \"E.3.7.5.D.T1\": أسئلة فقرة الإبداع — مصفوفة من 4 أسئلة علمية دقيقة عن الإبداع والاستنتاج، كل سؤال مع 4 خيارات (أ، ب، ج، د) (Questions-about-creativity)\n\nالفصل السادس (التقييم النهائي):\n- \"E.3.7.6.A.T1\": عنوان التقييم النهائي — title-Final-Evaluation\n- \"E.3.7.6.A.T1.T2\": مصفوفة من 10 أسئلة علمية دقيقة وشاملة متدرجة الصعوبة للتقييم النهائي، كل سؤال مع 4 خيارات (أ، ب، ج، د) بصيغة: \"السؤال؟ أ) ... ب) ... ج) ... د) ...\" — يجب أن تغطي جميع أجزاء الدرس وقوانينه (Final-Evaluation-Questions)\n\nالفصل الثامن (الملخص المرئي):\n- \"E.3.7.8.A.T1\": عنوان الصورة الشاملة — title-Comprehensive-image\n- \"E.3.7.8.A.T1.F1.T2\": تعليق على الصورة الشاملة — اكتب 3-5 جمل علمية دقيقة تلخص كافة مفاهيم الدرس وقوانينه في مشهد مرئي متكامل يتطابق مع الصورة الشاملة في السلايد — Comment-Comprehensive-image\n\nالفصل العاشر (الربط الحياتي / الإعجاز الرباني):\n- \"E.3.7.10.A.T1\": عنوان \"طبّق ما تعلّمت\" — Text-of-Apply-what-you-have-learned.\n- \"E.3.7.10.A.T1.F1.T2\": نص \"طبّق ما تعلّمت\" — اكتب نشاطاً تطبيقياً مفصلاً ودقيقاً علمياً من 4-5 جمل يربط مفاهيم الدرس بالحياة اليومية والإعجاز الرباني ويتطابق مع صورة \"طبّق ما تعلّمت\" في نفس السلايد — Comment-Apply-what-you-have-learned.\n\nالمخرجات يجب أن تكون كائن JSON نقي يحوي المفاتيح المذكورة أعلاه. تذكّر: التقيد بحرفية الكتاب في التعريف الأول مع التوسع العلمي والتطبيقي، والربط العميق في الخارطة الذهنية بين نصّي التعريف والحياة العملية والعلوم، والترابط التام بين النصوص والصور والفيديوهات في كل سلايد هي الأولوية القصوى!"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {
+          "includeMergedResponse": true,
+          "maxOutputTokens": 65536
+        }
+      },
+      "id": "cdc28553-f2b9-4025-ae82-bc88c3b99df4",
+      "name": "Gemini - Generate Content",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        576
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.6-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.6-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=أنت خبير في صياغة عبارات البحث التعليمية الدقيقة لعرض تعليمي تفاعلي.\n\nبيانات الدرس:\nالصف: {{ $('Presentation Request Form').first().json.grade }}\nالمادة: {{ $('Presentation Request Form').first().json.subject }}\nالعنوان: {{ $('Presentation Request Form').first().json.lesson_title }}\n\nفيما يلي المحتوى النصي المُولّد لسلايدات الدرس (كائن JSON):\n{{ JSON.stringify($('Gemini - Generate Content').item.json) }}\n\n═══════════════════════════════════════\n⛔ القواعد الإلزامية لصياغة عبارات البحث ثنائية المستوى (الأساسي + البديل):\n═══════════════════════════════════════\n1. 🎮 رابط Pinterest الأول — \"E.3.7.2.B.T1.A1.V1\" (Attention-grabbing-video):\n   - **المستوى الأول (تقاطع العناوين — \"E.3.7.2.B.T1.A1.V1_t1\"):** اقرأ عنوان الدرس الرئيسي (\"E.3.7.1.A.T1\") وعنوان فقرة جذب الانتباه (\"E.3.7.2.B.T1\") معاً، وصُغ **عبارة بحث إنجليزية قصيرة من 2 إلى 3 كلمات فقط** تمثّل **التقاطع المباشر بين العنوانين** + لعبة (مثال: \"logic switch game\" أو \"sink float game\").\n   - **كلمات التقاطع (\"E.3.7.2.B.T1.A1.V1_t1_kw\"):** 6-10 كلمات إنجليزية مفصولة بفواصل تصف تقاطع عنوان الدرس وعنوان الفقرة \"E.3.7.2.B.T1\".\n   - **المستوى الثاني (بديل الشرح — \"E.3.7.2.B.T1.A1.V1_t2\"):** اقرأ الشرح المذكور في فقرة (\"E.3.7.2.B.T1.A1.V1.T2\") وصُغ **عبارة بحث إنجليزية قصيرة من 2 إلى 3 كلمات فقط** قريبة للشرح المذكور فيها (مثال: \"electric circuit game\" أو \"water buoyancy kids\").\n   - **كلمات الشرح (\"E.3.7.2.B.T1.A1.V1_t2_kw\"):** 6-10 كلمات إنجليزية مفصولة بفواصل تصف الفكرة والأدوات المذكورة في \"E.3.7.2.B.T1.A1.V1.T2\".\n\n2. 🏃 رابط Pinterest الثاني — \"E.3.7.3.A.T1.F1.V1\" (Physical-Activity-Video):\n   - **المستوى الأول (موضوع النص \"E.3.7.3.A.T1\" — \"E.3.7.3.A.T1.F1.V1_t1\"):** اقرأ النص المذكور في (\"E.3.7.3.A.T1\") بدقة، وصُغ **عبارة بحث إنجليزية قصيرة من 2 إلى 3 كلمات فقط** تجلب فيديو مشابهاً في موضوعه لما ورد في (\"E.3.7.3.A.T1\") (مثال: \"logic gates activity\" أو \"human circuit activity\" أو \"buoyancy experiment kids\").\n   - **كلمات موضوع النشاط (\"E.3.7.3.A.T1.F1.V1_t1_kw\"):** 6-10 كلمات إنجليزية مفصولة بفواصل تصف موضوع النشاط الحركي في \"E.3.7.3.A.T1\".\n   - **المستوى الثاني (بديل التعليق — \"E.3.7.3.A.T1.F1.V1_t2\"):** عبارة بحث إنجليزية قصيرة من 2 إلى 3 كلمات من تفاصيل النشاط في (\"E.3.7.3.A.T1.F1.V1.T2\") والمفهوم الأساسي للدرس.\n   - **كلمات بديل النشاط (\"E.3.7.3.A.T1.F1.V1_t2_kw\"):** 6-10 كلمات إنجليزية مفصولة بفواصل تصف التجربة والحركة في \"E.3.7.3.A.T1.F1.V1.T2\".\n\n3. 🎬 رابط YouTube الأول — الفيديو الشامل \"E.3.7.3.B.T1.V1\" (مدة <= 5 دقائق):\n   - **المستوى الأول (أنيميشن/غرافيك حديث عالي المستوى — \"E.3.7.3.B.T1.V1_en\"):** اقرأ عنوان السلايد (\"E.3.7.3.B.T1\") والشرح بعد الرابط (\"E.3.7.3.B.T1.V1.T2\")، وصُغ **عبارة بحث إنجليزية من 4 إلى 5 كلمات** تجلب فيديوهات حديثة الإخراج بأنيميشن أو غرافيك ثلاثي الأبعاد عالي المستوى تشرح نفس موضوع السلايد (مثال: \"logic gates 3d animation explained\" أو \"archimedes principle 3d animation explained\").\n   - **كلمات التحقق الإنجليزية (\"E.3.7.3.B.T1.V1_en_kw\"):** 4-6 كلمات إنجليزية جوهرية للموضوع العلمي (مثال: \"logic, gate, gates, circuit, binary\").\n   - **المستوى الثاني (البديل التعليمي العربي — \"E.3.7.3.B.T1.V1_ar\"):** عبارة بحث عربية قصيرة ومباشرة (3-4 كلمات فقط بدون #shorts) تشرح نفس الموضوع (مثال: \"شرح البوابات المنطقية\" أو \"شرح دافعة أرخميدس\").\n\n4. 📐 رابط YouTube الثاني — فيديو التعريف \"E.3.7.3.E.T1.F1.T2.V1\" (مدة <= 5 دقائق):\n   - **المستوى الأول (أنيميشن/غرافيك حديث عالي المستوى — \"E.3.7.3.E.T1.F1.T2.V1_en\"):** اقرأ عنوان ونص التعريف (\"E.3.7.3.E.T1\" و \"E.3.7.3.E.T1.F1.T2\" و \"E.3.7.3.E.T1.F1.T2.V1.T3\")، وصُغ **عبارة بحث إنجليزية مختلفة (4-5 كلمات)** تجلب فيديو أنيميشن أو غرافيك حديثاً يشرح التعريف أو القوانين/العناصر المذكورة في السلايد (مثال: \"AND OR NOT logic gates animation\" أو \"buoyancy force formula 3d animation\").\n   - **كلمات التحقق الإنجليزية (\"E.3.7.3.E.T1.F1.T2.V1_en_kw\"):** 4-6 كلمات إنجليزية جوهرية للتعريف والقانون في هذا السلايد.\n   - **المستوى الثاني (البديل التعليمي العربي — \"E.3.7.3.E.T1.F1.T2.V1_ar\"):** عبارة بحث عربية قصيرة ومباشرة (3-4 كلمات فقط بدون #shorts وبدون رموز معادلات) تختلف عن عبارة الفيديو الشامل (مثال: \"البوابات المنطقية AND OR NOT\" أو \"مبدأ أرخميدس للطفو\").\n\n⚠️ ملاحظة مهمة لـ Pinterest: يجب أن تكون جميع عبارات بحث Pinterest قصيرة جداً (2-3 كلمات إنجليزية فقط) حتى يعيد محرك فيديوهات Pinterest 25 نتيجة فيديو حقيقية وليس صفحة فارغة!\n\nأخرج النتيجة ككائن JSON نقي فقط يحتوي على المفاتيح التالية حصراً بدون أي نص إضافي وبدون علامات markdown:\n{\n  \"E.3.7.2.B.T1.A1.V1_t1\": \"2-3 word English title-intersection query\",\n  \"E.3.7.2.B.T1.A1.V1_t1_kw\": \"kw1, kw2, kw3, kw4, kw5, kw6\",\n  \"E.3.7.2.B.T1.A1.V1_t2\": \"2-3 word English explanation-fallback query\",\n  \"E.3.7.2.B.T1.A1.V1_t2_kw\": \"kw1, kw2, kw3, kw4, kw5, kw6\",\n  \"E.3.7.3.A.T1.F1.V1_t1\": \"2-3 word English query matching E.3.7.3.A.T1\",\n  \"E.3.7.3.A.T1.F1.V1_t1_kw\": \"kw1, kw2, kw3, kw4, kw5, kw6\",\n  \"E.3.7.3.A.T1.F1.V1_t2\": \"2-3 word English fallback query from E.3.7.3.A.T1.F1.V1.T2\",\n  \"E.3.7.3.A.T1.F1.V1_t2_kw\": \"kw1, kw2, kw3, kw4, kw5, kw6\",\n  \"E.3.7.3.B.T1.V1_en\": \"4-5 word English 3d animation query for comprehensive video\",\n  \"E.3.7.3.B.T1.V1_en_kw\": \"kw1, kw2, kw3, kw4\",\n  \"E.3.7.3.B.T1.V1_ar\": \"عبارة بحث عربية قصيرة (3-4 كلمات) للفيديو الشامل\",\n  \"E.3.7.3.E.T1.F1.T2.V1_en\": \"4-5 word English 3d animation query for definition video\",\n  \"E.3.7.3.E.T1.F1.T2.V1_en_kw\": \"kw1, kw2, kw3, kw4\",\n  \"E.3.7.3.E.T1.F1.T2.V1_ar\": \"عبارة بحث عربية قصيرة (3-4 كلمات) لفيديو التعريف\"\n}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {
+          "includeMergedResponse": true,
+          "maxOutputTokens": 16384
+        }
+      },
+      "id": "78a0bc06-a157-4420-a0ff-04e04688a57c",
+      "name": "Gemini - Video Links",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        320
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// تجهيز استعلامات البحث ثنائية المستوى (الأساسي Tier 1 + البديل Tier 2) لكل رمز فيديو:\n// 1) E.3.7.2.B.T1.A1.V1 (Pinterest): Tier 1 تقاطع العناوين (E.3.7.1.A.T1 + E.3.7.2.B.T1) | Tier 2 الشرح (E.3.7.2.B.T1.A1.V1.T2)\n// 2) E.3.7.3.A.T1.F1.V1 (Pinterest): Tier 1 موضوع النص (E.3.7.3.A.T1) | Tier 2 تفاصيل النشاط (E.3.7.3.A.T1.F1.V1.T2)\n// 3) E.3.7.3.B.T1.V1 (YouTube): Tier 1 أنيميشن/غرافيك حديث عالي المستوى (إنجليزي) | Tier 2 تعليمي عربي (الأقرب فالأقرب)\n// 4) E.3.7.3.E.T1.F1.T2.V1 (YouTube): Tier 1 أنيميشن/غرافيك حديث عالي المستوى (إنجليزي) | Tier 2 تعليمي عربي (الأقرب فالأقرب)\n\nconst subject = ($('Presentation Request Form').first().json.subject || 'علوم').trim();\nconst rawLessonTitle = ($('Presentation Request Form').first().json.lesson_title || '').trim().replace(/_/g, ' ');\nconst cleanLessonTitle = rawLessonTitle\n  .replace(new RegExp('^' + subject + '\\\\s+', 'i'), '')\n  .replace(/^(الرياضيات|الفيزياء|العلوم|الكيمياء)\\s+/i, '')\n  .trim() || rawLessonTitle;\n\nfunction extractMapping(item) {\n  let raw = '';\n  if (item && item.mergedResponse) raw = item.mergedResponse;\n  else if (item && item.content && item.content.parts && item.content.parts[0]) raw = item.content.parts[0].text;\n  else if (item && item.text) raw = item.text;\n  else if (item && typeof item === 'object' && !item.content && !item.finishReason) return item;\n  else raw = String(item || '');\n  if (raw && typeof raw === 'object') return raw;\n  const str = String(raw);\n  const first = str.indexOf('{');\n  const last = str.lastIndexOf('}');\n  if (first === -1 || last === -1) return {};\n  try { return JSON.parse(str.substring(first, last + 1)); } catch (e) { return {}; }\n}\n\nconst slideContent = extractMapping($('Gemini - Generate Content').first().json) || {};\nconst qMap = extractMapping($('Gemini - Video Links').first().json) || {};\n\nconst PINTEREST_FILLER = new Set([\n  'interactive', 'students', 'modeling', 'classroom', 'children', 'using', 'with',\n  'for', 'the', 'and', 'how', 'to', 'in', 'on', 'of', 'video', 'videos', 'pinterest'\n]);\n\nfunction cleanPinterestQuery(rawQ, fallbackQ, roleWord) {\n  const words = String(rawQ || '')\n    .replace(/[^a-zA-Z0-9\\s]/g, ' ')\n    .split(/\\s+/)\n    .filter(w => w.length >= 2 && !PINTEREST_FILLER.has(w.toLowerCase()));\n  if (words.length === 0) return fallbackQ;\n  const trimmed = words.slice(0, 3);\n  if (trimmed.length <= 2 && roleWord && !trimmed.some(w => w.toLowerCase() === roleWord)) {\n    trimmed.push(roleWord);\n  }\n  return trimmed.join(' ');\n}\n\nfunction cleanEnglishYtQuery(rawQ, fallbackQ) {\n  const words = String(rawQ || '')\n    .replace(/[^a-zA-Z0-9\\s]/g, ' ')\n    .split(/\\s+/)\n    .filter(w => w.length >= 2);\n  if (words.length === 0) return fallbackQ;\n  let q = words.slice(0, 6).join(' ');\n  if (!/animat|3d|graphic|visual/i.test(q)) {\n    q = words.slice(0, 4).join(' ') + ' 3d animation';\n  }\n  return q;\n}\n\nfunction cleanArabicYtQuery(rawQ, fallbackQ) {\n  const cleaned = String(rawQ || '')\n    .replace(/#shorts|#short|shorts/gi, ' ')\n    .replace(/شرح مبسط في دقيقة|في دقيقة|اقل من دقيقتين|أقل من دقيقتين/g, ' ')\n    .replace(/[^\\u0600-\\u06FFa-zA-Z0-9\\s]/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  const words = cleaned.split(/\\s+/).filter(w => w.length >= 2);\n  return words.length > 0 ? words.slice(0, 4).join(' ') : fallbackQ;\n}\n\nconst out = [];\n\n// --- 1. E.3.7.2.B.T1.A1.V1 (Pinterest: Tier 1 = Title Intersection, Tier 2 = Explanation T2) ---\nconst pin1T1 = cleanPinterestQuery(qMap['E.3.7.2.B.T1.A1.V1_t1'] || qMap['E.3.7.2.B.T1.A1.V1'], 'science puzzle game', 'game');\nlet pin1T2 = cleanPinterestQuery(qMap['E.3.7.2.B.T1.A1.V1_t2'], 'stem kids game', 'kids');\nif (pin1T2.toLowerCase() === pin1T1.toLowerCase()) {\n  pin1T2 = pin1T1.split(' ').slice(0, 2).join(' ') + ' kids';\n}\n\nout.push({\n  json: {\n    code: 'E.3.7.2.B.T1.A1.V1',\n    platform: 'pinterest',\n    tier: 1,\n    lang: 'en',\n    role: 'attention_title_intersection',\n    query: pin1T1,\n    keywords: String(qMap['E.3.7.2.B.T1.A1.V1_t1_kw'] || pin1T1).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.2.B.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.2.B.T1.A1.V1.T2'] || '').slice(0, 600)\n  }\n});\nout.push({\n  json: {\n    code: 'E.3.7.2.B.T1.A1.V1',\n    platform: 'pinterest',\n    tier: 2,\n    lang: 'en',\n    role: 'attention_explanation_fallback',\n    query: pin1T2,\n    keywords: String(qMap['E.3.7.2.B.T1.A1.V1_t2_kw'] || pin1T2).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.2.B.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.2.B.T1.A1.V1.T2'] || '').slice(0, 600)\n  }\n});\n\n// --- 2. E.3.7.3.A.T1.F1.V1 (Pinterest: Tier 1 = Subject of E.3.7.3.A.T1, Tier 2 = Activity details T2) ---\nconst pin2T1 = cleanPinterestQuery(qMap['E.3.7.3.A.T1.F1.V1_t1'] || qMap['E.3.7.3.A.T1.F1.V1'], 'science activity kids', 'activity');\nlet pin2T2 = cleanPinterestQuery(qMap['E.3.7.3.A.T1.F1.V1_t2'], 'stem experiment kids', 'experiment');\nif (pin2T2.toLowerCase() === pin2T1.toLowerCase()) {\n  pin2T2 = pin2T1.split(' ').slice(0, 2).join(' ') + ' experiment';\n}\n\nout.push({\n  json: {\n    code: 'E.3.7.3.A.T1.F1.V1',\n    platform: 'pinterest',\n    tier: 1,\n    lang: 'en',\n    role: 'physical_activity_title',\n    query: pin2T1,\n    keywords: String(qMap['E.3.7.3.A.T1.F1.V1_t1_kw'] || pin2T1).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.A.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.3.A.T1.F1.V1.T2'] || '').slice(0, 600)\n  }\n});\nout.push({\n  json: {\n    code: 'E.3.7.3.A.T1.F1.V1',\n    platform: 'pinterest',\n    tier: 2,\n    lang: 'en',\n    role: 'physical_activity_fallback',\n    query: pin2T2,\n    keywords: String(qMap['E.3.7.3.A.T1.F1.V1_t2_kw'] || pin2T2).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.A.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.3.A.T1.F1.V1.T2'] || '').slice(0, 600)\n  }\n});\n\n// --- 3. E.3.7.3.B.T1.V1 (YouTube Comprehensive: Tier 1 = Modern 3D Animation EN, Tier 2 = Educational AR) ---\nconst yt1En = cleanEnglishYtQuery(qMap['E.3.7.3.B.T1.V1_en'], pin1T1.split(' ').slice(0, 2).join(' ') + ' 3d animation explained');\nconst yt1Ar = cleanArabicYtQuery(qMap['E.3.7.3.B.T1.V1_ar'] || qMap['E.3.7.3.B.T1.V1'], 'شرح ' + cleanLessonTitle);\n\nout.push({\n  json: {\n    code: 'E.3.7.3.B.T1.V1',\n    platform: 'youtube',\n    tier: 1,\n    lang: 'en',\n    role: 'comprehensive_modern_animation',\n    query: yt1En,\n    enKeywords: String(qMap['E.3.7.3.B.T1.V1_en_kw'] || yt1En).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.B.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.3.B.T1.V1.T2'] || '').slice(0, 600)\n  }\n});\nout.push({\n  json: {\n    code: 'E.3.7.3.B.T1.V1',\n    platform: 'youtube',\n    tier: 2,\n    lang: 'ar',\n    role: 'comprehensive_educational_fallback',\n    query: yt1Ar,\n    enKeywords: String(qMap['E.3.7.3.B.T1.V1_en_kw'] || yt1En).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.B.T1'] || '').slice(0, 200),\n    slideExplanation: String(slideContent['E.3.7.3.B.T1.V1.T2'] || '').slice(0, 600)\n  }\n});\n\n// --- 4. E.3.7.3.E.T1.F1.T2.V1 (YouTube Definition: Tier 1 = Modern 3D Animation EN, Tier 2 = Educational AR) ---\nlet yt2En = cleanEnglishYtQuery(qMap['E.3.7.3.E.T1.F1.T2.V1_en'], pin2T1.split(' ').slice(0, 2).join(' ') + ' concept animation');\nif (yt2En.toLowerCase() === yt1En.toLowerCase()) {\n  yt2En = yt2En.replace(/explained/i, 'basics').trim() + ' visual';\n}\nlet yt2Ar = cleanArabicYtQuery(qMap['E.3.7.3.E.T1.F1.T2.V1_ar'] || qMap['E.3.7.3.E.T1.F1.T2.V1'], 'مفهوم ' + cleanLessonTitle);\nif (yt2Ar.toLowerCase() === yt1Ar.toLowerCase()) {\n  yt2Ar = 'تعريف ' + cleanLessonTitle;\n}\n\nout.push({\n  json: {\n    code: 'E.3.7.3.E.T1.F1.T2.V1',\n    platform: 'youtube',\n    tier: 1,\n    lang: 'en',\n    role: 'definition_modern_animation',\n    query: yt2En,\n    enKeywords: String(qMap['E.3.7.3.E.T1.F1.T2.V1_en_kw'] || yt2En).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.E.T1'] || '').slice(0, 200),\n    slideExplanation: (String(slideContent['E.3.7.3.E.T1.F1.T2'] || '') + ' ' + String(slideContent['E.3.7.3.E.T1.F1.T2.V1.T3'] || '')).slice(0, 700)\n  }\n});\nout.push({\n  json: {\n    code: 'E.3.7.3.E.T1.F1.T2.V1',\n    platform: 'youtube',\n    tier: 2,\n    lang: 'ar',\n    role: 'definition_educational_fallback',\n    query: yt2Ar,\n    enKeywords: String(qMap['E.3.7.3.E.T1.F1.T2.V1_en_kw'] || yt2En).trim(),\n    lessonTitle: cleanLessonTitle,\n    slideTitle: String(slideContent['E.3.7.3.E.T1'] || '').slice(0, 200),\n    slideExplanation: (String(slideContent['E.3.7.3.E.T1.F1.T2'] || '') + ' ' + String(slideContent['E.3.7.3.E.T1.F1.T2.V1.T3'] || '')).slice(0, 700)\n  }\n});\n\nreturn out;"
+      },
+      "id": "e4fce5dc-fdf3-4f96-b181-8141800d3be8",
+      "name": "Split Video Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://www.youtube.com/results?search_query=\" + encodeURIComponent($json.query) + \"&sp=EgIYAQ%3D%3D\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "={{ $json.lang === \"en\" ? \"en-US,en;q=0.9,ar;q=0.8\" : \"ar,en-US;q=0.9,en;q=0.8\" }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "f13230c1-9e18-49de-8227-76b331908f45",
+      "name": "YouTube Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        -48
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true,
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// نظام الاختيار والتحقق ثنائي المستوى لروابط Pinterest و YouTube:\n// 1) Pinterest E.3.7.2.B.T1.A1.V1:\n//    - أولاً: يبحث عن أقرب فيديو حقيقي (pinimg.com/videos/ — ليس صورة ثابتة) يقاطع بين عنوان الدرس وعنوان الفقرة (E.3.7.2.B.T1).\n//    - ثانياً (عند عدم توفر نتيجة مطابقة للتقاطع): يحضر أقرب فيديو حقيقي للشرح المذكور في فقرة (E.3.7.2.B.T1.A1.V1.T2).\n// 2) Pinterest E.3.7.3.A.T1.F1.V1:\n//    - أولاً: يبحث عن فيديو حقيقي مشابه في موضوعه لما ورد في نص (E.3.7.3.A.T1)، ثم بديل (E.3.7.3.A.T1.F1.V1.T2) دون تكرار.\n// 3) YouTube (E.3.7.3.B.T1.V1 و E.3.7.3.E.T1.F1.T2.V1) — شرط المدة الصارم <= 5 دقائق (<= 300 ثانية):\n//    - أولاً: فيديوهات جديدة الإخراج (حديثة) بأنيميشن أو غرافيك عالي المستوى ولو كانت باللغة الإنجليزية.\n//    - ثانياً (في حال لم يجد): يعود للفيديوهات التعليمية ولو كانت قديمة الإصدار لكنه يأخذ الأقرب فالأقرب للموضوع، بدون تكرار.\n\nconst queryItems = $('Split Video Queries').all().map(x => x.json);\n\nconst videoMapping = {};\nconst usedUrls = new Set();\nconst usedPinIds = new Set();\nconst usedVideoIds = new Set();\n\nfunction getNodeRunItems(nodeName, runIdx) {\n  try {\n    const items = $(nodeName).all(0, runIdx);\n    if (Array.isArray(items) && items.length > 0) return items;\n  } catch (e) {}\n  return [];\n}\n\n// ---------- Helpers for English & Arabic matching ----------\nfunction hasEnglishWord(text, word) {\n  if (!text || !word) return false;\n  const escaped = word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  const re = new RegExp('\\\\b' + escaped + '(?:s|es|ing|ed|ic|al)?\\\\b', 'i');\n  return re.test(text);\n}\n\nfunction normalizeArabic(text) {\n  if (!text) return '';\n  return String(text)\n    .toLowerCase()\n    .replace(/[\\u064B-\\u065F\\u0670]/g, '')\n    .replace(/[أإآ]/g, 'ا')\n    .replace(/ة/g, 'ه')\n    .replace(/ى/g, 'ي')\n    .replace(/ؤ/g, 'و')\n    .replace(/ئ/g, 'ي');\n}\n\nfunction stripAl(word) {\n  let w = word;\n  if (w.startsWith('وال') && w.length >= 6) w = w.slice(3);\n  else if (w.startsWith('بال') && w.length >= 6) w = w.slice(3);\n  else if (w.startsWith('كال') && w.length >= 6) w = w.slice(3);\n  else if (w.startsWith('لل') && w.length >= 5) w = w.slice(2);\n  else if (w.startsWith('ال') && w.length >= 5) w = w.slice(2);\n  return w;\n}\n\nconst EN_STOP_WORDS = new Set([\n  'for', 'the', 'and', 'with', 'kids', 'kid', 'video', 'videos', 'pin', 'from', 'that', 'this',\n  'how', 'make', 'your', 'you', 'can', 'will', 'are', 'was', 'have', 'has', 'use', 'using',\n  'explained', 'animation', 'animated', '3d', 'motion', 'graphics', 'visual', 'basics', 'concept',\n  'game', 'games', 'play', 'activity', 'activities', 'experiment', 'experiments', 'classroom', 'stem', 'science', 'lesson'\n]);\n\nconst AR_STOP_WORDS = new Set([\n  'شرح', 'مبسط', 'دقيقه', 'فيديو', 'درس', 'علي', 'الي', 'من', 'في', 'عن', 'هذا', 'هذه', 'التي', 'الذي',\n  'كيف', 'ماذا', 'عند', 'بين', 'تحت', 'فوق', 'خلال', 'حول', 'ضمن', 'عدم', 'كل', 'بعض', 'اي', 'ان',\n  'كان', 'تكون', 'يكون', 'تم', 'يتم', 'تتم', 'هو', 'هي', 'هم', 'كما', 'ايضا', 'جدا', 'فقط', 'اكثر',\n  'اقل', 'قبل', 'بعد', 'مع', 'بدون', 'عبر', 'نحو', 'بشكل', 'طريق', 'طريقه', 'اسلوب', 'بسيط', 'سريع',\n  'كامل', 'كاملا', 'ملخص', 'توضيح', 'توضيحي', 'مراجعه', 'شامله', 'شامل', 'قصير', 'موشن', 'جرافيك',\n  'غرافيك', 'ستوب', 'انيميشن', 'كرتون', 'رسوم', 'متحركه', 'رحله', 'قصه', 'مفهوم', 'تعريف', 'قانون',\n  'قوانين', 'العلميه', 'العلمي', 'الاساسيه', 'الاساسي', 'العمليه', 'العملي', 'الصف', 'الاول', 'الثاني',\n  'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'طالب', 'طلاب',\n  'الفيزياء', 'فيزياء', 'الرياضيات', 'رياضيات', 'العلوم', 'علوم', 'الكيمياء', 'كيمياء', 'عمل', 'استخدام'\n]);\n\nfunction extractEnglishTopicWords(text) {\n  if (!text) return [];\n  return [...new Set(\n    String(text)\n      .toLowerCase()\n      .replace(/[^a-z0-9\\s]/g, ' ')\n      .split(/\\s+/)\n      .filter(w => w.length >= 2 && !EN_STOP_WORDS.has(w))\n  )];\n}\n\nfunction extractArabicCoreWords(text) {\n  if (!text) return [];\n  const norm = normalizeArabic(text).replace(/[^\\u0600-\\u06FFa-z0-9\\s]/g, ' ');\n  const out = [];\n  const seen = new Set();\n  for (const w of norm.split(/\\s+/).filter(Boolean)) {\n    if (w.length < 3 || AR_STOP_WORDS.has(w)) continue;\n    const stem = stripAl(w);\n    if (stem.length < 3 || AR_STOP_WORDS.has(stem)) continue;\n    if (!seen.has(stem)) {\n      seen.add(stem);\n      out.push(stem);\n    }\n  }\n  return out;\n}\n\nconst PINTEREST_NEGATIVE_WORDS = [\n  'desenho', 'desenhos', 'drawing tutorial', 'how to draw', 'sketchbook', 'makeup', 'hairstyle',\n  'outfit', 'fashion', 'nail art', 'recipe', 'cooking', 'baking', 'crochet', 'knitting',\n  'tattoo', 'wedding', 'home decor', 'furniture', 'workout gym', 'weight loss'\n];\n\nconst YT_IRRELEVANT_WORDS = [\n  'تجويد', 'حرف الباء', 'الفتحة', 'الكسرة', 'الضمة', 'إعراب', 'نحو', 'صرف', 'أغنية', 'موسيقى',\n  'قرآن', 'تلاوة', 'مراحيض', 'العصور الوسطى', 'الحرب العالمية', 'للغش', 'صلح الحديبية',\n  'باوربوانت', 'powerpoint', 'الاكسل', 'إكسل', 'اكسل', 'excel', 'فوتوشوب', 'photoshop',\n  'ببجي', 'pubg', 'روبلوكس', 'فورتنايت'\n];\n\n// ---------- Pinterest Video Pin Extractor & Scorer (100% Video-Only, Never Static Images) ----------\nfunction extractScoredPinterestVideos(runItems, queryObj) {\n  const queryTopicWords = extractEnglishTopicWords(queryObj.query || '');\n  const kwTopicWords = extractEnglishTopicWords(queryObj.keywords || '');\n  const allTopicWords = [...new Set([...queryTopicWords, ...kwTopicWords])];\n\n  const candidates = [];\n\n  for (const item of runItems) {\n    const j = (item && item.json) ? item.json : {};\n    if (j.error) continue;\n    let parsedObj = j;\n    if (typeof j.data === 'string') {\n      try { parsedObj = JSON.parse(j.data); } catch (e) {}\n    }\n\n    const pinResults = parsedObj && parsedObj.resource_response && parsedObj.resource_response.data && parsedObj.resource_response.data.results;\n    if (!Array.isArray(pinResults)) continue;\n\n    for (const pin of pinResults) {\n      if (!pin || !pin.id || !/^\\d{8,22}$/.test(String(pin.id))) continue;\n      const pinId = String(pin.id);\n      if (usedPinIds.has(pinId)) continue;\n\n      // 1. التحقق الصارم من وجود ملف فيديو حقيقي (استبعاد الصور الثابتة 100%)\n      let streamUrl = '';\n      let durationMs = 0;\n      const videoList = (pin.videos && pin.videos.video_list) ? pin.videos.video_list : null;\n      if (videoList && typeof videoList === 'object') {\n        for (const vObj of Object.values(videoList)) {\n          if (vObj && typeof vObj.url === 'string' && (vObj.url.includes('pinimg.com/videos/') || vObj.url.endsWith('.mp4') || vObj.url.endsWith('.m3u8'))) {\n            streamUrl = vObj.url;\n            if (vObj.duration) durationMs = Number(vObj.duration);\n            break;\n          }\n        }\n      }\n      if (!streamUrl && pin.story_pin_data) {\n        const storyStr = JSON.stringify(pin.story_pin_data);\n        const m = storyStr.match(/https:\\/\\/v\\d*\\.pinimg\\.com\\/videos\\/[^\"'\\s]+/);\n        if (m) streamUrl = m[0];\n      }\n      if (!streamUrl) continue;\n      if (durationMs > 180000) continue; // ألا يتجاوز 3 دقائق\n\n      const titleText = ((pin.grid_title || '') + ' ' + (pin.title || '')).toLowerCase();\n      const descText = String(pin.description || '').toLowerCase();\n      const tagsText = Array.isArray(pin.pin_join && pin.pin_join.visual_annotation)\n        ? pin.pin_join.visual_annotation.join(' ').toLowerCase()\n        : '';\n      const altText = ((pin.auto_alt_text || '') + ' ' + (pin.seo_alt_text || '')).toLowerCase();\n      const boardText = ((pin.board && pin.board.name ? pin.board.name : '') + ' ' + (pin.board && pin.board.url ? pin.board.url : '')).toLowerCase();\n      const fullText = titleText + ' ' + descText + ' ' + tagsText + ' ' + altText + ' ' + boardText;\n\n      if (PINTEREST_NEGATIVE_WORDS.some(nw => fullText.includes(nw))) continue;\n\n      let score = 20;\n      let primaryHits = 0;\n      let topicHits = 0;\n\n      for (const pw of queryTopicWords) {\n        if (hasEnglishWord(titleText, pw)) { score += 30; primaryHits++; topicHits++; }\n        else if (hasEnglishWord(tagsText, pw)) { score += 25; primaryHits++; topicHits++; }\n        else if (hasEnglishWord(descText, pw)) { score += 20; primaryHits++; topicHits++; }\n        else if (hasEnglishWord(altText, pw) || hasEnglishWord(boardText, pw)) { score += 12; primaryHits++; topicHits++; }\n      }\n\n      for (const kw of allTopicWords) {\n        if (queryTopicWords.includes(kw)) continue;\n        if (hasEnglishWord(titleText, kw)) { score += 16; topicHits++; }\n        else if (hasEnglishWord(tagsText, kw)) { score += 13; topicHits++; }\n        else if (hasEnglishWord(descText, kw)) { score += 10; topicHits++; }\n        else if (hasEnglishWord(altText, kw) || hasEnglishWord(boardText, kw)) { score += 6; topicHits++; }\n      }\n\n      if (queryObj.code === 'E.3.7.2.B.T1.A1.V1') {\n        for (const gw of ['game', 'play', 'puzzle', 'challenge', 'interactive', 'fun']) {\n          if (hasEnglishWord(titleText, gw) || hasEnglishWord(tagsText, gw)) score += 6;\n        }\n      } else {\n        for (const aw of ['activity', 'experiment', 'project', 'classroom', 'students', 'hands', 'model', 'diy']) {\n          if (hasEnglishWord(titleText, aw) || hasEnglishWord(tagsText, aw)) score += 6;\n        }\n      }\n\n      candidates.push({ pinId, url: 'https://www.pinterest.com/pin/' + pinId + '/', score, primaryHits, topicHits, tier: queryObj.tier });\n    }\n  }\n\n  candidates.sort((a, b) => b.score - a.score);\n  return candidates;\n}\n\nfunction selectPinterestVideoForCode(tier1Run, tier1Query, tier2Run, tier2Query) {\n  // 1. المستوى الأول (تقاطع العناوين في E.3.7.2.B.T1.A1.V1 أو موضوع النص E.3.7.3.A.T1 في النشاط الحركي)\n  const t1Cands = extractScoredPinterestVideos(tier1Run, tier1Query);\n  const strongT1 = t1Cands.find(c => !usedPinIds.has(c.pinId) && (c.primaryHits >= 1 || c.topicHits >= 2));\n  if (strongT1) {\n    usedPinIds.add(strongT1.pinId);\n    usedUrls.add(strongT1.url);\n    return strongT1.url;\n  }\n\n  // 2. المستوى الثاني (في حال لم يجلب المستوى الأول فيديو مطابقاً: العودة لفيديو قريب للشرح المذكور في T2)\n  const t2Cands = extractScoredPinterestVideos(tier2Run, tier2Query);\n  const strongT2 = t2Cands.find(c => !usedPinIds.has(c.pinId) && (c.primaryHits >= 1 || c.topicHits >= 1));\n  if (strongT2) {\n    usedPinIds.add(strongT2.pinId);\n    usedUrls.add(strongT2.url);\n    return strongT2.url;\n  }\n\n  // 3. احتياطي مضمون: أعلى فيديو حقيقي تم إيجاده من أي من المستويين\n  const anyBest = [...t1Cands, ...t2Cands].sort((a, b) => b.score - a.score).find(c => !usedPinIds.has(c.pinId));\n  if (anyBest) {\n    usedPinIds.add(anyBest.pinId);\n    usedUrls.add(anyBest.url);\n    return anyBest.url;\n  }\n\n  return 'https://www.pinterest.com/search/videos/?q=' + encodeURIComponent(tier1Query.query || 'stem science') + '&rs=typed';\n}\n\n// ---------- YouTube Duration & Recency Parsers ----------\nfunction parseDurationToSeconds(durText) {\n  if (!durText || typeof durText !== 'string') return 0;\n  const parts = durText.trim().split(':').map(p => parseInt(p, 10));\n  if (parts.some(isNaN)) return 0;\n  if (parts.length === 2) return parts[0] * 60 + parts[1];\n  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];\n  return 0;\n}\n\nfunction parseAgeInYears(pubText) {\n  if (!pubText || typeof pubText !== 'string') return 6;\n  const s = pubText.toLowerCase().trim();\n  // English compact & full forms: \"2y ago\", \"3 years ago\", \"5mo ago\", \"2 months ago\", \"3w ago\", \"4d ago\"\n  let m = s.match(/(\\d+)\\s*(y|yr|year|years)/);\n  if (m) return parseInt(m[1], 10);\n  if (/\\b(mo|month|months|w|wk|week|weeks|d|day|days|h|hr|hour|hours|min|minute)\\b/.test(s) || /\\d+(mo|w|d|h)\\b/.test(s)) {\n    return 0.5;\n  }\n  // Arabic forms: \"قبل سنة\", \"قبل سنتين\", \"قبل 3 سنوات\", \"قبل 5 أشهر\", \"قبل أسبوع\"\n  if (/ساعات|ساعه|ساعة|يوم|ايام|أيام|اسبوع|أسبوع|اسابيع|أسابيع|شهر|اشهر|أشهر/.test(s)) return 0.5;\n  if (/سنتين|عامين/.test(s)) return 2;\n  if (/قبل سنة|قبل سنه|قبل عام/.test(s)) return 1;\n  m = s.match(/(\\d+)\\s*(سنوات|سنه|سنة|اعوام|أعوام)/);\n  if (m) return parseInt(m[1], 10);\n  return 6;\n}\n\nconst ANIMATION_SIGNALS = [\n  '3d', 'animation', 'animated', 'motion graphic', 'motion graphics', 'stop motion',\n  'visualized', 'visual learning', 'visual learners', 'ted-ed', 'kurzgesagt',\n  'branch education', 'lesics', 'fuseschool', 'crashcourse', 'animated learning',\n  'موشن جرافيك', 'غرافيك', 'جرافيك', 'انيميشن', 'أنيميشن', 'ستوب موشن', 'ثلاثي الأبعاد', 'ثلاثي الابعاد'\n];\n\nfunction extractYouTubeCandidates(runItems, sourceTier) {\n  const extracted = [];\n  for (const item of runItems) {\n    const j = (item && item.json) ? item.json : {};\n    if (j.error) continue;\n    const rawHtml = typeof j.data === 'string' ? j.data : (typeof j.body === 'string' ? j.body : '');\n    if (rawHtml && rawHtml.includes('ytInitialData')) {\n      const m = rawHtml.match(/var ytInitialData = (\\{[\\s\\S]*?\\});<\\/script>/);\n      if (m) {\n        try {\n          const data = JSON.parse(m[1]);\n          const sections = (data.contents && data.contents.twoColumnSearchResultsRenderer && data.contents.twoColumnSearchResultsRenderer.primaryContents && data.contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer && data.contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer.contents) || [];\n          for (const sec of sections) {\n            for (const c of ((sec.itemSectionRenderer && sec.itemSectionRenderer.contents) || [])) {\n              const v = c.videoRenderer;\n              if (!v || !v.videoId || !/^[a-zA-Z0-9_-]{11}$/.test(v.videoId)) continue;\n              const title = (v.title && Array.isArray(v.title.runs)) ? v.title.runs.map(r => r.text).join('') : '';\n              const channel = (v.ownerText && Array.isArray(v.ownerText.runs)) ? v.ownerText.runs.map(r => r.text).join('') : '';\n              const durText = (v.lengthText && v.lengthText.simpleText) ? v.lengthText.simpleText : '';\n              const durationSeconds = parseDurationToSeconds(durText);\n              const pubText = (v.publishedTimeText && v.publishedTimeText.simpleText) ? v.publishedTimeText.simpleText : '';\n              const ageInYears = parseAgeInYears(pubText);\n              const desc = (v.detailedMetadataSnippets && v.detailedMetadataSnippets[0] && v.detailedMetadataSnippets[0].snippetText && Array.isArray(v.detailedMetadataSnippets[0].snippetText.runs))\n                ? v.detailedMetadataSnippets[0].snippetText.runs.map(r => r.text).join('')\n                : '';\n              if (!durText || durationSeconds <= 0) continue;\n              extracted.push({ videoId: v.videoId, title, channel, description: desc, durationSeconds, ageInYears, sourceTier });\n            }\n          }\n        } catch (e) {}\n      }\n    }\n  }\n  return extracted;\n}\n\nfunction selectYouTubeVideoForCode(tier1Run, tier1Query, tier2Run, tier2Query) {\n  const t1Cands = extractYouTubeCandidates(tier1Run, 1);\n  const t2Cands = extractYouTubeCandidates(tier2Run, 2);\n\n  // إزالة التكرار بين القائمتين مع الاحتفاظ بالأولوية\n  const byId = new Map();\n  for (const c of [...t1Cands, ...t2Cands]) {\n    if (!byId.has(c.videoId)) byId.set(c.videoId, c);\n  }\n  const allPool = [...byId.values()];\n\n  const enTopicWords = extractEnglishTopicWords((tier1Query.enKeywords || '') + ' ' + (tier1Query.query || ''));\n  const arLessonWords = extractArabicCoreWords(tier2Query.lessonTitle || '');\n  const arPrimaryWords = extractArabicCoreWords((tier2Query.query || '') + ' ' + (tier2Query.slideTitle || ''));\n  const arExplWords = extractArabicCoreWords(tier2Query.slideExplanation || '');\n\n  const modernAnimationMatches = [];\n  const educationalFallbackMatches = [];\n\n  for (const cand of allPool) {\n    const { videoId, title, channel, description, durationSeconds, ageInYears, sourceTier } = cand;\n    const url = 'https://www.youtube.com/watch?v=' + videoId;\n    if (usedVideoIds.has(videoId) || usedUrls.has(url)) continue;\n\n    // 1. شرط المدة الصارم: ألا يتجاوز 5 دقائق (<= 300 ثانية) وألا يقل عن 15 ثانية\n    if (durationSeconds > 300 || durationSeconds < 15) continue;\n\n    // 2. استبعاد الفيديوهات الصينية/اليابانية/الكورية وغير المرتبطة\n    if (/[\\u4E00-\\u9FFF\\u3040-\\u30FF\\uAC00-\\uD7AF]/.test(title)) continue;\n    const combinedLower = (title + ' ' + channel + ' ' + description).toLowerCase();\n    if (YT_IRRELEVANT_WORDS.some(w => combinedLower.includes(w.toLowerCase()))) continue;\n\n    const normTitle = normalizeArabic(title);\n    const normDesc = normalizeArabic(description);\n\n    // حساب تطابق الموضوع (إنجليزي + عربي)\n    let enHits = 0;\n    let arLessonHits = 0;\n    let arExtraHits = 0;\n    let topicScore = 0;\n\n    for (const ew of enTopicWords) {\n      if (hasEnglishWord(title, ew)) { topicScore += 35; enHits++; }\n      else if (hasEnglishWord(description, ew)) { topicScore += 14; enHits++; }\n    }\n\n    for (const lk of arLessonWords) {\n      const root = lk.endsWith('ات') && lk.length >= 5 ? lk.slice(0, -2) : (lk.endsWith('ه') && lk.length >= 4 ? lk.slice(0, -1) : lk);\n      if (normTitle.includes(lk) || (root.length >= 3 && normTitle.includes(root))) {\n        topicScore += 40;\n        arLessonHits++;\n      } else if (normDesc.includes(lk) || (root.length >= 3 && normDesc.includes(root))) {\n        topicScore += 15;\n        arLessonHits++;\n      }\n    }\n    if (arLessonWords.length >= 2 && arLessonHits >= arLessonWords.length) topicScore += 45;\n\n    for (const ak of arPrimaryWords) {\n      if (arLessonWords.includes(ak)) continue;\n      if (normTitle.includes(ak)) { topicScore += 22; arExtraHits++; }\n      else if (normDesc.includes(ak)) { topicScore += 10; arExtraHits++; }\n    }\n    for (const ek of arExplWords) {\n      if (arPrimaryWords.includes(ek) || arLessonWords.includes(ek)) continue;\n      if (normTitle.includes(ek)) { topicScore += 14; arExtraHits++; }\n      else if (normDesc.includes(ek)) { topicScore += 6; arExtraHits++; }\n    }\n\n    // استبعاد أي فيديو خارج الموضوع تماماً\n    const isOnTopicEn = enTopicWords.length > 0 && enHits >= Math.min(2, enTopicWords.length);\n    const isOnTopicAr = arLessonWords.length > 0 ? (arLessonHits >= Math.min(2, arLessonWords.length)) : (arExtraHits >= 1);\n    const isLooseTopic = enHits >= 1 || arLessonHits >= 1;\n    if (!isOnTopicEn && !isOnTopicAr && !isLooseTopic) continue;\n\n    // فحص إشارات الإخراج الحديث بالأنيميشن أو الغرافيك عالي المستوى\n    let animScore = 0;\n    for (const sig of ANIMATION_SIGNALS) {\n      if (combinedLower.includes(sig)) animScore += 25;\n    }\n\n    // مكافأة الحداثة (الأحدث أولاً، مع السماح بالأقدم في المرحلة الاحتياطية)\n    let recencyScore = 0;\n    if (ageInYears <= 2) recencyScore = 35;\n    else if (ageInYears <= 4) recencyScore = 25;\n    else if (ageInYears <= 6) recencyScore = 12;\n    else recencyScore = Math.max(0, 8 - Math.floor(ageInYears / 3));\n\n    // مكافأة المدة المثالية (بين دقيقة و 4 دقائق)\n    const durationBonus = (durationSeconds >= 60 && durationSeconds <= 260) ? 15 : 0;\n\n    // المرحلة 1: فيديوهات جديدة الإخراج (<= 5 سنوات) بأنيميشن أو غرافيك عالي المستوى (ولو بالإنجليزية) ومطابقة للموضوع\n    const isModernHighEndAnimation = (ageInYears <= 5) && (animScore >= 25 || sourceTier === 1 && /visual|3d|animat|explainer|motion/i.test(combinedLower)) && (isOnTopicEn || isOnTopicAr);\n    if (isModernHighEndAnimation) {\n      modernAnimationMatches.push({\n        videoId,\n        url,\n        totalScore: topicScore + animScore + recencyScore + durationBonus,\n        title\n      });\n    }\n\n    // المرحلة 2: الفيديوهات التعليمية (الأقرب فالأقرب للموضوع، حتى لو كانت قديمة الإصدار)\n    const arPreferenceBonus = (isOnTopicAr ? 20 : 0);\n    educationalFallbackMatches.push({\n      videoId,\n      url,\n      totalScore: topicScore + Math.min(animScore, 30) + recencyScore + durationBonus + arPreferenceBonus,\n      title\n    });\n  }\n\n  modernAnimationMatches.sort((a, b) => b.totalScore - a.totalScore);\n  if (modernAnimationMatches.length > 0) {\n    const chosen = modernAnimationMatches[0];\n    usedVideoIds.add(chosen.videoId);\n    usedUrls.add(chosen.url);\n    return chosen.url;\n  }\n\n  educationalFallbackMatches.sort((a, b) => b.totalScore - a.totalScore);\n  if (educationalFallbackMatches.length > 0) {\n    const chosen = educationalFallbackMatches[0];\n    usedVideoIds.add(chosen.videoId);\n    usedUrls.add(chosen.url);\n    return chosen.url;\n  }\n\n  return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(tier2Query.query || tier1Query.query) + '&sp=EgIYAQ%3D%3D';\n}\n\n// ---------- Map each run index back to its (code, tier) ----------\nconst runsByCode = {};\nlet pinRunIdx = 0;\nlet ytRunIdx = 0;\n\nfor (const qItem of queryItems) {\n  if (!runsByCode[qItem.code]) runsByCode[qItem.code] = { platform: qItem.platform };\n  if (qItem.platform === 'pinterest') {\n    const runData = getNodeRunItems('Pinterest Video Search', pinRunIdx++);\n    runsByCode[qItem.code]['t' + qItem.tier] = { query: qItem, run: runData };\n  } else {\n    const runData = getNodeRunItems('YouTube Search', ytRunIdx++);\n    runsByCode[qItem.code]['t' + qItem.tier] = { query: qItem, run: runData };\n  }\n}\n\nfor (const code of ['E.3.7.2.B.T1.A1.V1', 'E.3.7.3.A.T1.F1.V1', 'E.3.7.3.B.T1.V1', 'E.3.7.3.E.T1.F1.T2.V1']) {\n  const entry = runsByCode[code];\n  if (!entry || !entry.t1) continue;\n  const t1 = entry.t1;\n  const t2 = entry.t2 || { query: t1.query, run: [] };\n  if (entry.platform === 'pinterest') {\n    videoMapping[code] = selectPinterestVideoForCode(t1.run, t1.query, t2.run, t2.query);\n  } else {\n    videoMapping[code] = selectYouTubeVideoForCode(t1.run, t1.query, t2.run, t2.query);\n  }\n}\n\nreturn [{ json: { videoMapping } }];"
+      },
+      "id": "385c2d06-66ca-45dd-aead-cfa527bb9389",
+      "name": "Collect Video Links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// خريطة كاملة لكافة مفاتيح النصوص المنتهية بـ T مع مطابقة الأسماء المعدلة بالملف الجديد\n\n// قائمة العناصر النائبة للصور - يجب استبعادها من عمليات الاستبدال النصي\nconst IMAGE_PLACEHOLDER_NAMES = ['Profile-picture', 'Attention-grabbing-image', 'Inference-image', 'Image-physical-activity', 'Image-of-Definition', 'Image-Mind-map', 'Image2-Mind-map', 'Image3-Mind-map', 'Image-Methodological-Triads', 'Image2-Methodological-Triads', 'Image3-Methodological-Triads', 'Image-Comprehensive-image', 'Image-Apply-what-you-have-learned.'];\nconst CODE_MAP = {\n  // الفصل الأول\n  'E.3.7.1.A.T1': ['Main-Title'],\n\n  // الفصل الثاني\n  'E.3.7.2.A.T1': ['introduction'],\n  'E.3.7.2.A.T1.T2': ['one', 'two', 'three'], // مصفوفة القائمة\n  'E.3.7.2.A.T1.T2.T3': ['Lesson-Outcomes'],\n  'E.3.7.2.A.T1.T2.T3.T4': ['Values-and-Morals'],\n  'E.3.7.2.B.T1': ['Attracting-attention'],\n  'E.3.7.2.B.T1.A1.V1.T2': ['Attention-grabbing-text'],\n  'E.3.7.2.E.T1': ['What-do-you-infer-from-the-image?'],\n  'E.3.7.2.E.T1.F1.T2': ['Inference-text'],\n\n  // الفصل الثالث\n  'E.3.7.3.A.T1': ['title-Physical-Activity'],\n  'E.3.7.3.A.T1.F1.V1.T2': ['Comment-Physical-Activity'],\n  'E.3.7.3.A.T1.F1.V1.T2.G1': ['Goal-Physical-Activity'],\n  'E.3.7.3.A.T1.F1.V1.T2.M1': ['Message-Physical-Activity'],\n  'E.3.7.3.B.T1': ['title-Comprehensive-AI-Video'],\n  'E.3.7.3.B.T1.V1.T2': ['Comment-Comprehensive-AI-Video'],\n  'E.3.7.3.B.T1.V1.T2.G1': ['Goal-Comprehensive-AI-Video'],\n  'E.3.7.3.B.T1.V1.T2.M1': ['Message-Comprehensive-AI-Video'],\n  'E.3.7.3.D.T1': ['Evaluation-of-the-first-worksheet'],\n  'E.3.7.3.E.T1': ['title-Definition'],\n  'E.3.7.3.E.T1.F1.T2': ['Definition-text1'],\n  'E.3.7.3.E.T1.F1.T2.V1.T3': ['Definition-text2'],\n  'E.3.7.3.F.T1': ['title-Mind-map'],\n  'E.3.7.3.F.T1.F1.F2.T2': ['Text-Mind-map'],\n  'E.3.7.3.F.T1.F1.F2.T2.T3': ['Comment-Mind-map'],\n  'E.3.7.3.G.T1': ['Evaluation-of-a-second-worksheet'],\n  'E.3.7.3.H.T1.F1.T2': ['Text-Methodological-Triads'],\n  'E.3.7.3.H.T1.F1.T2.F1.T3': ['Text2-Methodological-Triads'],\n  'E.3.7.3.H.T1.F1.T2.F1.T3.F1.T4': ['Text3-Methodological-Triads'],\n\n  // الفصل الخامس (وقت المرح)\n  'E.3.7.5.A.T1': ['Questions-about-understanding'],\n  'E.3.7.5.B.T1': ['Questions-about-analysis'],\n  'E.3.7.5.C.T1': ['Questions-about-installation'],\n  'E.3.7.5.D.T1': ['Questions-about-creativity'],\n\n  // الفصل السادس (التقييم النهائي)\n  'E.3.7.6.A.T1': ['title-Final-Evaluation'],\n  'E.3.7.6.A.T1.T2': ['Final-Evaluation-Questions'],\n\n  // الفصل الثامن\n  'E.3.7.8.A.T1': ['title-Comprehensive-image'],\n  'E.3.7.8.A.T1.F1.T2': ['Comment-Comprehensive-image'],\n\n  // الفصل العاشر\n  'E.3.7.10.A.T1': ['Text-of-Apply-what-you-have-learned.'],\n  'E.3.7.10.A.T1.F1.T2': ['Comment-Apply-what-you-have-learned.']\n};\n\n// خريطة الفيديوهات: مفتاح Gemini => الرمز النصي الموجود في العرض التقديمي\nconst VIDEO_MAP = {\n  'E.3.7.2.B.T1.A1.V1': ['Attention-grabbing-video'],\n  'E.3.7.3.A.T1.F1.V1': ['Physical-Activity-Video'],\n  'E.3.7.3.B.T1.V1': ['Video-Comprehensive-AI-Video'],\n  'E.3.7.3.E.T1.F1.T2.V1': ['Video-Definition']\n};\n\nfunction extractMapping(item) {\n  let raw = '';\n  if (item && item.mergedResponse) {\n    raw = item.mergedResponse;\n  } else if (item && item.content && item.content.parts && item.content.parts[0]) {\n    raw = item.content.parts[0].text;\n  } else if (item && item.text) {\n    raw = item.text;\n  } else if (item && typeof item === 'object' && !item.content && !item.finishReason) {\n    return item;\n  } else {\n    raw = String(item || '');\n  }\n  if (raw && typeof raw === 'object') return raw;\n  const str = String(raw);\n  const firstBracket = str.indexOf('{');\n  if (firstBracket === -1) {\n    return {};\n  }\n  const lastBracket = str.lastIndexOf('}');\n  if (lastBracket > firstBracket) {\n    try {\n      return JSON.parse(str.substring(firstBracket, lastBracket + 1));\n    } catch (e) {}\n  }\n  // محاولة إصلاح تلقائي في حال انقطاع نص JSON قبل القوس الأخير\n  const body = str.substring(firstBracket);\n  const result = {};\n  // استخراج الحقول النصية المكتملة: \"KEY\": \"VALUE\"\n  const strRegex = /\"(E\\.[0-9A-Za-z._-]+|[A-Za-z0-9_.-]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"/g;\n  let m;\n  while ((m = strRegex.exec(body)) !== null) {\n    try {\n      result[m[1]] = JSON.parse('\"' + m[2] + '\"');\n    } catch (e) {\n      result[m[1]] = m[2];\n    }\n  }\n  // استخراج الحقول التي هي مصفوفات مكتملة: \"KEY\": [ ... ]\n  const arrRegex = /\"(E\\.[0-9A-Za-z._-]+|[A-Za-z0-9_.-]+)\"\\s*:\\s*(\\[[\\s\\S]*?\\])/g;\n  while ((m = arrRegex.exec(body)) !== null) {\n    try {\n      result[m[1]] = JSON.parse(m[2]);\n    } catch (e) {}\n  }\n  return result;\n}\n\n// النصوص المُولّدة من عقدة المحتوى الأولى\nconst mapping = extractMapping($('Gemini - Generate Content').first().json);\n\n// روابط الفيديوهات الحقيقية المُجمّعة من نتائج بحث YouTube و Pinterest\nlet videoMapping = {};\ntry {\n  videoMapping = $('Collect Video Links').first().json.videoMapping || {};\n} catch (e) {\n  videoMapping = {};\n}\n\nconst presentationId = $('Copy Template').first().json.id;\n\nconst out = [];\n\n// استبدال النصوص\nfor (const [code, oldTexts] of Object.entries(CODE_MAP)) {\n  const value = mapping[code];\n  if (value === undefined || value === null) continue;\n\n  if (oldTexts.length > 1) {\n    const values = Array.isArray(value) ? value : [value];\n    oldTexts.forEach((oldText, idx) => {\n      if (values[idx] === undefined) return;\n      out.push({\n        json: {\n          presentationId,\n          searchText: oldText,\n          replaceText: String(values[idx]),\n        },\n      });\n    });\n  } else {\n    const formattedValue = Array.isArray(value)\n      ? value.map((q, i) => (i + 1) + '. ' + q).join('\\n')\n      : String(value);\n\n    out.push({\n      json: {\n        presentationId,\n        searchText: oldTexts[0],\n        replaceText: formattedValue,\n      },\n    });\n  }\n}\n\n// دمج روابط الفيديوهات: استبدال الرموز النصية في العرض بالروابط الحقيقية\nfor (const [code, oldTexts] of Object.entries(VIDEO_MAP)) {\n  const url = videoMapping[code];\n  if (url === undefined || url === null || String(url).trim() === '') continue;\n  out.push({\n    json: {\n      presentationId,\n      searchText: oldTexts[0],\n      replaceText: String(url),\n    },\n  });\n}\n\n// استبعاد العناصر النائبة للصور من عمليات الاستبدال النصي\nconst filteredOut = out.filter(item => !IMAGE_PLACEHOLDER_NAMES.includes(item.json.searchText));\n\n// ترتيب العناصر حسَب طول النص التنازلي لتفادي استبدال الجزئيات المتقاطعة\nfilteredOut.sort((a, b) => b.json.searchText.length - a.json.searchText.length);\n\nreturn filteredOut;"
+      },
+      "id": "8c1dbffa-2f39-43ec-8544-f07dd225ee71",
+      "name": "Build Replacements",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "replaceText",
+        "presentationId": "={{ $json.presentationId }}",
+        "textUi": {
+          "textValues": [
+            {
+              "text": "={{ $json.searchText }}",
+              "replaceText": "={{ $json.replaceText }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3d06869-31d9-4ba8-8ce1-25c2eacc3a65",
+      "name": "Fill Presentation",
+      "type": "n8n-nodes-base.googleSlides",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        336
+      ],
+      "credentials": {
+        "googleSlidesOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Slides account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        144
+      ],
+      "id": "5392609a-4156-4928-936d-4aab0cc6a834",
+      "name": "Wait",
+      "webhookId": "d4c099bb-0c8e-5dfd-b291-0b99ba05176d"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "3836f2ef-799e-49b1-a183-ac8adaa4f39f",
+      "name": "Loop Video Queries",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        384,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.6-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.6-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=أنت خبير محترف في التوجيه البصري العلمي وتصميم الأوصاف التصويرية الواقعية فائقة الدقة (Photorealistic & Scientifically Accurate Educational Visuals) للعروض التعليمية التفاعلية.\n\nمهمتك: قراءة المحتوى النصي المولّد للشرائح أدناه، وكتابة وصف بصري واقعي واحترافي وعالي الدقة العلمية باللغة الإنجليزية لكل صورة مطلوبة، بحيث تتكامل كل صورة مع الفقرة النصية ورابط الفيديو في نفس السلايد لتشكّل وحدة علمية مترابطة 100%.\n\nبيانات الدرس:\nالصف: {{ $('Presentation Request Form').first().json.grade }}\nالمادة: {{ $('Presentation Request Form').first().json.subject }}\nالعنوان: {{ $('Presentation Request Form').first().json.lesson_title }}\n\nالمحتوى النصي المولّد للشرائح:\n{{ JSON.stringify($('Gemini - Generate Content').first().json) }}\n\n═══════════════════════════════════════\n⛔ قواعد إلزامية للدقة العلمية وترابط السلايد الكامل:\n═══════════════════════════════════════\n1. 🔗 الترابط الكامل داخل السلايد (النص + الصورة + الفيديو):\n   - اقرأ الفقرة النصية المولّدة للمفتاح المخصص لكل صورة بعناية، واستخرج نفس المثال العلمي أو التجربة العملية أو اللعبة الموصوفة في النص، وحوّلها إلى مشهد بصري واقعي يجسّد تلك الفكرة تحديداً بدون أي انفصال بين النص والصورة والفيديو في السلايد الواحد.\n2. 🔎 قاعدة خاصة وإلزامية لصورة الاستنتاج (\"Inference-image\" — الترميز \"E.3.7.2.E.T1.F1\"):\n   - يجب أن ترتبط هذه الصورة ارتباطاً وثيقاً ودقيقاً بـ **العنوان/السؤال الموجود في (\"E.3.7.2.E.T1\")** وبـ **النص الموجود في (\"E.3.7.2.E.T1.F1.T2\")**.\n   - صمّم المشهد البصري بحيث يكون **شارحاً ومُعبّراً بدقة بصرية عالية عن المعلومات الواردة في (\"E.3.7.2.E.T1.F1.T2\")**، بحيث يستطيع الطالب **من مجرد مشاهدة الصورة استنتاج المعلومات والحقيقة العلمية الواردة في (\"E.3.7.2.E.T1.F1.T2\")** مباشرةً (إظهار السبب والنتيجة، المقارنة البصرية الواضحة، أو الظاهرة العلمية أثناء حدوثها بوضوح تام).\n3. 🗺️ قاعدة خاصة وإلزامية لصور سلايد \"الخارطة الذهنية\" الثلاث (\"Image-Mind-map\", \"Image2-Mind-map\", \"Image3-Mind-map\"):\n   - **\"Image-Mind-map\" (الصورة الأولى — الترميز \"E.3.7.3.F.T1.F1\"):** يجب أن تجسّد بدقة ووضوح **فكرة ومحتوى النص الأول الوارد في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2\")**.\n   - **\"Image2-Mind-map\" (الصورة الثانية — الترميز \"E.3.7.3.F.T1.F1.F2\"):** يجب أن تجسّد بدقة ووضوح **فكرة ومحتوى النص الثاني الوارد في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2.V1.T3\")**.\n   - **\"Image3-Mind-map\" (الصورة الثالثة في سلايد الخارطة الذهنية):** يجب أن تعبّر بصرياً عن **الربط بين المعلومات الواردة في الكتاب وبين الحياة العملية والعلوم** كما شُرح في نص وتعليق الخارطة الذهنية (\"E.3.7.3.F.T1.F1.F2.T2\" و \"E.3.7.3.F.T1.F1.F2.T2.T3\").\n4. 🔬 الدقة العلمية البصرية: يجب أن يعكس المشهد الموصوف القوانين والظواهر العلمية بدقة صحيحة دون أي أخطاء علمية.\n5. 📸 النمط الواقعي الاحترافي (Photorealistic & Professional): يجب أن تكون جميع الصور واقعية واحترافية عالية الدقة (وليست كرتونية أو رسوماً طفولية)، بإضاءة سينمائية أو علمية واضحة وتفاصيل واقعية دقيقة.\n6. 🚫 بدون نصوص داخل الصورة: لا تضع أي كلمات أو حروف أو أرقام أو معادلات مكتوبة داخل الصورة.\n7. 📏 الطول المثالي: كل وصف يجب أن يكون باللغة الإنجليزية من 14 إلى 22 كلمة تصف المشهد العلمي الواقعي المذكور في السلايد بوضوح ودقة، وينتهي دائماً بعبارة:\n   \"photorealistic professional scientific photography sharp focus 8k no text\"\n\n═══════════════════════════════════════\n📋 الصور المطلوبة وارتباط كل صورة بفقرتها وفيديو السلايد الخاص بها:\n═══════════════════════════════════════\n- \"Profile-picture\": صورة غلاف الدرس الاحترافية — تجسّد التركيز الفلسفي والعلمي الرئيسي للعنوان (\"E.3.7.1.A.T1\") والمقدمة الفلسفية (\"E.3.7.2.A.T1\").\n- \"Attention-grabbing-image\": صورة سلايد جذب الانتباه — تجسّد اللعبة التفاعلية/البصرية المستوحاة من فلسفة العنوان والموصوفة في عنوان ونص جذب الانتباه (\"E.3.7.2.B.T1\" و \"E.3.7.2.B.T1.A1.V1.T2\") والمرتبطة برابط اللعبة (\"E.3.7.2.B.T1.A1.V1\").\n- \"Inference-image\": صورة سلايد الاستنتاج (\"E.3.7.2.E.T1.F1\") — مرتبطة بدقة بالعنوان/السؤال (\"E.3.7.2.E.T1\") والنص (\"E.3.7.2.E.T1.F1.T2\")، شارحة ومعبّرة بصرياً عن الظاهرة بحيث يستطيع الطالب من مشاهدتها استنتاج المعلومات الواردة في (\"E.3.7.2.E.T1.F1.T2\") مباشرةً.\n- \"Image-physical-activity\": صورة سلايد النشاط الحركي — مستمدة مباشرةً من عنوان ومحتوى النشاط الحركي (\"E.3.7.3.A.T1\" و \"E.3.7.3.A.T1.F1.V1.T2\") وتتطابق مع فيديو النشاط الحركي (\"E.3.7.3.A.T1.F1.V1\").\n- \"Image-of-Definition\": صورة سلايد التعريف العلمي — تتكامل مع نص التعريف الأول والثاني (\"E.3.7.3.E.T1.F1.T2\" و \"E.3.7.3.E.T1.F1.T2.V1.T3\") وفيديو التعريف (\"E.3.7.3.E.T1.F1.T2.V1\") بتجسيد نفس المثال العلمي والقانون المشروح في النص.\n- \"Image-Mind-map\": الصورة الأولى في سلايد الخارطة الذهنية (\"E.3.7.3.F.T1.F1\") — تجسّد فكرة ومحتوى النص الأول في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2\") بدقة بصرية عالية.\n- \"Image2-Mind-map\": الصورة الثانية في سلايد الخارطة الذهنية (\"E.3.7.3.F.T1.F1.F2\") — تجسّد فكرة ومحتوى النص الثاني في سلايد التعريف (\"E.3.7.3.E.T1.F1.T2.V1.T3\") بدقة بصرية عالية.\n- \"Image3-Mind-map\": الصورة الثالثة في سلايد الخارطة الذهنية — تعبّر عن الربط بين المعلومات الواردة في الكتاب والحياة العملية والعلوم كما ورد في نص وتعليق الخارطة الذهنية (\"E.3.7.3.F.T1.F1.F2.T2\" و \"E.3.7.3.F.T1.F1.F2.T2.T3\").\n- \"Image-Methodological-Triads\": صورة الثلاثية المنهجية 1 — تجسّد المثال العلمي الواقعي المذكور في نص الثلاثية المنهجية الأول (\"E.3.7.3.H.T1.F1.T2\").\n- \"Image2-Methodological-Triads\": صورة الثلاثية المنهجية 2 — تجسّد الظاهرة أو التفاصيل العلمية المذكورة في نص الثلاثية المنهجية الثاني (\"E.3.7.3.H.T1.F1.T2.F1.T3\").\n- \"Image3-Methodological-Triads\": صورة الثلاثية المنهجية 3 — تجسّد التطبيق العملي المذكور في نص الثلاثية المنهجية الثالث (\"E.3.7.3.H.T1.F1.T2.F1.T3.F1.T4\").\n- \"Image-Comprehensive-image\": الصورة الشاملة في سلايد الملخص المرئي — تجسّد المشهد الشامل الموصوف في تعليق الصورة الشاملة (\"E.3.7.8.A.T1\" و \"E.3.7.8.A.T1.F1.T2\").\n- \"Image-Apply-what-you-have-learned.\": صورة سلايد طبّق ما تعلّمت — تجسّد التطبيق الحياتي العملي أو مظهر الإعجاز العلمي الموصوف في فقرة طبّق ما تعلّمت (\"E.3.7.10.A.T1\" و \"E.3.7.10.A.T1.F1.T2\").\n\nأرجع حصراً كائن JSON نقي (بدون أي مقدمات أو شروحات أو علامات markdown) بهذا الشكل:\n{\n  \"Profile-picture\": \"...realistic scientifically accurate English scene description...\",\n  \"Attention-grabbing-image\": \"...realistic scientifically accurate English scene description...\",\n  \"Inference-image\": \"...clear self-explanatory visual scene demonstrating E.3.7.2.E.T1.F1.T2 so students can infer it...\",\n  \"Image-physical-activity\": \"...realistic scientifically accurate English scene description...\",\n  \"Image-of-Definition\": \"...realistic scientifically accurate English scene description...\",\n  \"Image-Mind-map\": \"...realistic scientifically accurate English scene depicting E.3.7.3.E.T1.F1.T2...\",\n  \"Image2-Mind-map\": \"...realistic scientifically accurate English scene depicting E.3.7.3.E.T1.F1.T2.V1.T3...\",\n  \"Image3-Mind-map\": \"...realistic scientifically accurate English scene depicting real-life & science connection from E.3.7.3.F.T1.F1.F2.T2...\",\n  \"Image-Methodological-Triads\": \"...realistic scientifically accurate English scene description...\",\n  \"Image2-Methodological-Triads\": \"...realistic scientifically accurate English scene description...\",\n  \"Image3-Methodological-Triads\": \"...realistic scientifically accurate English scene description...\",\n  \"Image-Comprehensive-image\": \"...realistic scientifically accurate English scene description...\",\n  \"Image-Apply-what-you-have-learned.\": \"...realistic scientifically accurate English scene description...\"\n}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {
+          "includeMergedResponse": true,
+          "maxOutputTokens": 16384
+        }
+      },
+      "id": "faeaef55-5590-4c75-b470-55848b8a681e",
+      "name": "Gemini - Image Prompts",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        816
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// استخراج أوصاف الصور الواقعية الاحترافية لتوليدها عبر عقدة Gemini - Generate Realistic Image\nconst IMAGE_PLACEHOLDERS = [\n  \"Profile-picture\",\n  \"Attention-grabbing-image\",\n  \"Inference-image\",\n  \"Image-physical-activity\",\n  \"Image-of-Definition\",\n  \"Image-Mind-map\",\n  \"Image2-Mind-map\",\n  \"Image3-Mind-map\",\n  \"Image-Methodological-Triads\",\n  \"Image2-Methodological-Triads\",\n  \"Image3-Methodological-Triads\",\n  \"Image-Comprehensive-image\",\n  \"Image-Apply-what-you-have-learned.\"\n];\n\nfunction extractMapping(item) {\n  let raw = '';\n  if (item && item.mergedResponse) raw = item.mergedResponse;\n  else if (item && item.content && item.content.parts && item.content.parts[0]) raw = item.content.parts[0].text;\n  else if (item && item.text) raw = item.text;\n  else if (item && typeof item === 'object') return item;\n  else raw = String(item);\n  if (raw && typeof raw === 'object') return raw;\n  const str = String(raw);\n  const first = str.indexOf('{');\n  const last = str.lastIndexOf('}');\n  if (first === -1 || last === -1) return {};\n  try { return JSON.parse(str.substring(first, last + 1)); } catch (e) { return {}; }\n}\n\nconst prompts = extractMapping($input.first().json);\nconst out = [];\n\nIMAGE_PLACEHOLDERS.forEach((placeholder, index) => {\n  const rawPrompt = prompts[placeholder];\n  if (!rawPrompt || String(rawPrompt).trim() === '') return;\n\n  out.push({\n    json: {\n      placeholder,\n      imagePrompt: String(rawPrompt).trim(),\n      index\n    }\n  });\n});\n\nreturn out;"
+      },
+      "id": "cbbef1c8-5060-4a8f-a627-99c6a550a94b",
+      "name": "Split Image Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "674b470f-d923-41ea-97b6-4f0763f35ee0",
+      "name": "Loop Image Generation",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        384,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-image-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.1-flash-image-preview (Nano Banana 2)"
+        },
+        "prompt": "={{ $json.imagePrompt }}",
+        "options": {
+          "binaryPropertyOutput": "data"
+        }
+      },
+      "id": "8eba8615-6fbb-41ca-ac45-34bde8c72cbc",
+      "name": "Gemini - Generate Realistic Image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        816
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// استلام الرابط المباشر للصورة من عقدة Get Direct Image Link (بدون أي بيانات ثنائية أو اتصالات خارجية داخل عقدة الكود)\nconst item = $input.first().json || {};\nconst loopItem = $('Loop Image Generation').first().json || {};\nconst placeholder = loopItem.placeholder || 'unknown';\n\nlet imageUrl = '';\nif (item && item.files && Array.isArray(item.files) && item.files[0] && item.files[0].url) {\n  imageUrl = item.files[0].url;\n}\n\nreturn [{\n  json: {\n    placeholder,\n    imageUrl,\n    generated: Boolean(imageUrl)\n  }\n}];"
+      },
+      "id": "197c5310-1bed-4e68-b9d1-4b14031ef32a",
+      "name": "Store Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "4475b723-1de4-481f-97d0-3a30f81a9b9b",
+      "name": "Wait 5s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        896
+      ],
+      "webhookId": "a669cbd0-7326-548d-85c6-64d7bef7bd97"
+    },
+    {
+      "parameters": {
+        "jsCode": "// جمع كافة روابط الصور المولّدة من مخرجات الحلقة مباشرةً ($input.all)\nconst imageMapping = {};\nconst items = $input.all();\nconst splitItems = $('Split Image Prompts').all();\n\nitems.forEach((item, idx) => {\n  const j = item.json || {};\n  const fallback = (splitItems[idx] && splitItems[idx].json) || {};\n  const placeholder = j.placeholder || fallback.placeholder;\n  const imageUrl = j.imageUrl || '';\n\n  if (placeholder && imageUrl) {\n    imageMapping[placeholder] = imageUrl;\n  }\n});\n\nreturn [{ json: { imageMapping, imageCount: Object.keys(imageMapping).length } }];"
+      },
+      "id": "e5747665-3d75-4e27-89ff-3f3a9e3d25b3",
+      "name": "Collect Image URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        624
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "20749286-97f3-4dba-931f-f9f2ab9078e7",
+      "name": "Merge Pipelines",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        832,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// بناء طلبات Google Slides API (replaceAllShapesWithImage) لإدراج كل صورة مباشرة في مكانها المخصص داخل العرض\nconst presentationId = $('Copy Template').first().json.id;\n\nlet imageMapping = {};\ntry {\n  imageMapping = $('Collect Image URLs').first().json.imageMapping || {};\n} catch (e) {\n  return [{ json: { presentationId, skipped: true, message: 'No image data available' } }];\n}\n\nconst entries = Object.entries(imageMapping).filter(([, url]) => url && String(url).trim() !== '');\nif (entries.length === 0) {\n  return [{ json: { presentationId, skipped: true, message: 'No images to insert' } }];\n}\n\n// إرجاع طلب مستقل لكل صورة حتى يتم إدراج كل صورة في مكانها المخصص بأمان تام\nreturn entries.map(([placeholder, imageUrl]) => ({\n  json: {\n    presentationId,\n    placeholder,\n    skipped: false,\n    requestBody: {\n      requests: [\n        {\n          replaceAllShapesWithImage: {\n            imageUrl: imageUrl,\n            imageReplaceMethod: 'CENTER_INSIDE',\n            containsText: {\n              text: placeholder,\n              matchCase: true\n            }\n          }\n        }\n      ]\n    }\n  }\n}));"
+      },
+      "id": "35469376-222a-4017-9a43-4cea338ebb7f",
+      "name": "Build Image Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://slides.googleapis.com/v1/presentations/{{ $json.presentationId }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSlidesOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requestBody) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "103f3d53-f7a0-44b0-bf7e-9f2c7b36cd60",
+      "name": "Insert Images",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1952,
+        336
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSlidesOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Slides account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "skip-check",
+              "leftValue": "={{ $json.skipped }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bd52e69a-dbf8-41c4-82d3-7a24ae210eee",
+      "name": "Skip If No Images",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "platform-pinterest-check",
+              "leftValue": "={{ $json.platform }}",
+              "rightValue": "pinterest",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73ece3f0-fba2-4792-9521-ba67a0cb167b",
+      "name": "Video Platform?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=\" + encodeURIComponent(\"/search/videos/?q=\" + $json.query + \"&rs=typed\") + \"&data=\" + encodeURIComponent(JSON.stringify({ options: { query: $json.query, scope: \"videos\", rs: \"typed\" }, context: {} })) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/javascript, */*, q=0.01"
+            },
+            {
+              "name": "X-Requested-With",
+              "value": "XMLHttpRequest"
+            },
+            {
+              "name": "X-Pinterest-AppState",
+              "value": "active"
+            },
+            {
+              "name": "X-Pinterest-Source-Url",
+              "value": "={{ \"/search/videos/?q=\" + encodeURIComponent($json.query) + \"&rs=typed\" }}"
+            },
+            {
+              "name": "X-Pinterest-PWS-Handler",
+              "value": "www/search/[scope].js"
+            },
+            {
+              "name": "Referer",
+              "value": "https://www.pinterest.com/"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "0e84567d-84be-4357-a45a-2f748b33078a",
+      "name": "Pinterest Video Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true,
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://uguu.se/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "files[]",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a33c8da8-722e-49ce-89ad-9ca63cdedd87",
+      "name": "Get Direct Image Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        816
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Presentation Request Form": {
+      "main": [
+        [
+          {
+            "node": "Extract From File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract From File": {
+      "main": [
+        [
+          {
+            "node": "Copy Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy Template": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Generate Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Generate Content": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Video Links",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gemini - Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Video Links": {
+      "main": [
+        [
+          {
+            "node": "Split Video Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Video Links": {
+      "main": [
+        [
+          {
+            "node": "Merge Pipelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Replacements": {
+      "main": [
+        [
+          {
+            "node": "Fill Presentation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Video Queries": {
+      "main": [
+        [
+          {
+            "node": "Loop Video Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Video Queries": {
+      "main": [
+        [
+          {
+            "node": "Collect Video Links",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Video Platform?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Search": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Video Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "Split Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "Loop Image Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Image Generation": {
+      "main": [
+        [
+          {
+            "node": "Collect Image URLs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini - Generate Realistic Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Image URL": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5s": {
+      "main": [
+        [
+          {
+            "node": "Loop Image Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Image URLs": {
+      "main": [
+        [
+          {
+            "node": "Merge Pipelines",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Pipelines": {
+      "main": [
+        [
+          {
+            "node": "Build Replacements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Presentation": {
+      "main": [
+        [
+          {
+            "node": "Build Image Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image Requests": {
+      "main": [
+        [
+          {
+            "node": "Skip If No Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip If No Images": {
+      "main": [
+        [
+          {
+            "node": "Insert Images",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Video Platform?": {
+      "main": [
+        [
+          {
+            "node": "Pinterest Video Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "YouTube Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinterest Video Search": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Generate Realistic Image": {
+      "main": [
+        [
+          {
+            "node": "Get Direct Image Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Direct Image Link": {
+      "main": [
+        [
+          {
+            "node": "Store Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

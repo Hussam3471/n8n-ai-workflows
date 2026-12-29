@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    name: Validate n8n workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate workflow JSON (structure, references, placeholders)
+        run: python tools/validate_workflows.py
+
+      - name: Syntax-check Code nodes
+        run: node tools/check_code_nodes.js
+
+      - name: Mermaid diagrams are up to date
+        run: python tools/gen_mermaid.py --check
+
+      - name: Secret scan
+        run: |
+          set -e
+          PATTERN='AIza[0-9A-Za-z_-]{35}|sk_[0-9a-f]{40,}|[0-9]{8,10}:[A-Za-z0-9_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[0-9A-Za-z-]+'
+          if grep -RInE --exclude-dir=.git "$PATTERN" .; then
+            echo "::error::Possible secret committed"
+            exit 1
+          fi
+          echo "No secrets found."

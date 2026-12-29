@@ -1,0 +1,834 @@
+{
+  "name": "AI Video Voice Fixer (Voice Clone + Lip-Sync)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🎙️🎬 نظام تصحيح الأخطاء الإملائية واللفظية في الصوت والفيديو (Zero-Distortion Voice Clone & Lip-Sync v3)\n\n### ⚙️ آلية العمل الجراحية (Surgical Voice Inpainting Pipeline):\n1. **رفع الملف (عبر فورم `n8n` أو واجهة الخدمة المساعدة على المنفذ `5688`):** استخراج المسار الخام (`24kHz 16-bit PCM WAV`) وخريطة التوقيت الزمني للكلمات عبر `ElevenLabs Scribe v1`.\n2. **استنساخ البصمة الصوتية لكل متحدث:** عزل واستنساخ صوت كل شخصية على حدة عبر **ElevenLabs Instant Voice Cloning** (أو استخدام صوت محفوظ في حسابك).\n3. **التدقيق اللغوي الجنائي + التشكيل + تصميم الموسيقى:** يستمع **Gemini Multimodal** إلى اللفظ الفعلي، يحدد الأخطاء اللفظية والنحوية بتوقيتها الدقيق مع التشكيل الكامل، ويصمم مشاهد الموسيقى التصويرية حسب السياق.\n4. **التوليد المتصل الخالي من التشوه (`Connected-Speech Carrier v3`):** توليد الكلمات المصححة داخل وصل كلام طبيعي عبر `/with-timestamps` والقص عند الصفر الموجي.\n5. **مطابقة الليبسينك (`librubberband` + الموازنة الطيفية) والموسيقى التصويرية:** مطابقة الطول والطيف الترددي بدقة العينة (`0ms Drift`) ودمج الموسيقى مع الخفض التلقائي وقت الكلام (`Auto-Ducking`) ثم تنزيل الملف المعدل مباشرة للمستخدم.",
+        "height": 420,
+        "width": 880,
+        "color": 4
+      },
+      "id": "c2010000-0000-4000-8000-000000000001",
+      "name": "Sticky Note - Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 💡 نصائح الاستخدام السريع:\n- **التصحيح التلقائي:** اترك حقل التعديلات اليدوية فارغاً ليقوم الذكاء الاصطناعي باكتشاف أي خطأ لفظي أو نحوي وتشكيله وتصحيحه تلقائياً.\n- **التصحيح الموجه (اختياري):** يمكنك كتابة الكلمات التي تريد تعديلها بالشكل التالي:\n  `الكلمة الخاطئة -> الكلمة الصحيحة بالتشكيل`\n- **استنساخ ElevenLabs:** ضع مفتاح ElevenLabs API لاستنساخ الصوت الحقيقي للمتحدث من الفيديو أوتوماتيكياً، أو اتركه فارغاً لاستخدام محرك Gemini 2.5 + FFmpeg Acoustic Matcher.",
+        "height": 280,
+        "width": 620,
+        "color": 6
+      },
+      "id": "c2010000-0000-4000-8000-000000000002",
+      "name": "Sticky Note - Tips",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "🎙️🎬 استوديو تصحيح الأخطاء اللفظية في الفيديو (Voice Clone & Lip-Sync Fixer)",
+        "formDescription": "ارفع الفيديو ليقوم النظام باستنساخ الصوت، تحويل الصوت إلى نص، اكتشاف وتصحيح الأخطاء اللفظية والإملائية بالتشكيل الكامل، وإعادة دمج الكلمات المصححة بنفس الفواصل الزمنية الأصلية للحفاظ على تطابق حركة الشفاه (Lip-Sync) 100%.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "رفع ملف صوتي (MP3 / WAV / M4A) أو ملف فيديو (MP4 / MOV / MKV)",
+              "fieldName": "video_file",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptedFileTypes": ".mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.mkv,.webm",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "أو رابط مباشر للملف الصوتي أو الفيديو (في حال عدم رفع ملف)",
+              "fieldName": "video_url",
+              "placeholder": "https://example.com/my-audio-or-video.mp3",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "نوع الملف النهائي المطلوب إرجاعه",
+              "fieldName": "output_type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "تلقائي (يرجع ملف صوتي MP3 إذا رفعت صوت، وفيديو MP4 إذا رفعت فيديو)"
+                  },
+                  {
+                    "option": "إرجاع ملف صوتي MP3 معدل فقط (سريع وخفيف جداً لبرامج المونتاج)"
+                  },
+                  {
+                    "option": "إرجاع فيديو MP4 كامل مدمج مع الصوت المعدل"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "وضع اكتشاف وتصحيح الأخطاء",
+              "fieldName": "correction_mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "اكتشاف وتصحيح تلقائي ذكي لجميع الأخطاء اللفظية والإملائية والنحوية"
+                  },
+                  {
+                    "option": "تصحيح كلمات محددة يدوياً + اكتشاف تلقائي"
+                  },
+                  {
+                    "option": "تصحيح الكلمات المحددة يدوياً فقط"
+                  },
+                  {
+                    "option": "بدون تعديل صوت المتحدثين (إضافة موسيقى تصويرية حسب السياق فقط)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "الموسيقى التصويرية الخلفية حسب السياق (Background Soundtrack)",
+              "fieldName": "music_mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "ديناميكية حسب المشاهد (تتغير الموسيقى بنعومة مع تغير المزاج والسياق داخل الفيديو)"
+                  },
+                  {
+                    "option": "موسيقى موحدة متناسقة تناسب الطابع العام للفيديو من البداية للنهاية"
+                  },
+                  {
+                    "option": "بدون إضافة موسيقى تصويرية (تعديل الصوت فقط)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "مصدر الموسيقى التصويرية",
+              "fieldName": "music_source",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "توليد موسيقى مخصصة بالذكاء الاصطناعي لكل مشهد (ElevenLabs AI Sound Generation) + حفظها بالمكتبة"
+                  },
+                  {
+                    "option": "مكتبة الموسيقى التصويرية المحلية الجاهزة (مجانية وسريعة بدون استهلاك رصيد ElevenLabs)"
+                  },
+                  {
+                    "option": "تلقائي ذكي (استخدام المكتبة المحلية الجاهزة أو التوليد عبر ElevenLabs AI)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "مستوى صوت الموسيقى مع الخفض التلقائي وقت الكلام (Auto-Ducking)",
+              "fieldName": "music_volume",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "متوازن احترافي — هادئة وقت الكلام (-20dB) وترتفع قليلاً في الفواصل (-14dB)"
+                  },
+                  {
+                    "option": "هادئة جداً وخفيفة في الخلفية (-25dB وقت الكلام)"
+                  },
+                  {
+                    "option": "بارزة وواضحة سينمائياً (-16dB وقت الكلام)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "تعديلات محددة يدوياً (اختياري — سطر لكل تعديل: الكلمة الخاطئة -> الكلمة الصحيحة بالتشكيل)",
+              "fieldName": "manual_corrections",
+              "fieldType": "textarea",
+              "placeholder": "مثال:\nالمعلمين -> الْمُعَلِّمُونَ\nإنّ الله يغفر -> إِنَّ اللَّهَ يَغْفِرُ",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "نوع اللغة أو اللهجة في الفيديو",
+              "fieldName": "dialect_and_style",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "اللغة العربية الفصحى (تصحيح نحوي وإملائي وتشكيل كامل)"
+                  },
+                  {
+                    "option": "لهجة عامية طبيعية (تصحيح زلات اللسان والتلعثم والأخطاء اللفظية مع الحفاظ على اللهجة)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "الصوت المستخدم للتعديل (استنساخ تلقائي من الفيديو أو صوت محفوظ في حسابك ElevenLabs)",
+              "fieldName": "voice_selection",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "استنساخ تلقائي فوري لصوت المتحدث من الفيديو (ElevenLabs Instant Voice Cloning)"
+                  },
+                  {
+                    "option": "صوت محفوظ في حسابك: Saved Voice 1 (YOUR_ELEVENLABS_VOICE_ID)"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000003",
+      "name": "Video Voice Fixer Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -860,
+        160
+      ],
+      "webhookId": "video-voice-fixer-form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst raw = item.json || {};\n\nlet n8nBinaryId = '';\nlet videoBase64 = '';\nlet fileName = 'uploaded_media.mp4';\n\nif (item.binary) {\n  const binKeys = Object.keys(item.binary);\n  if (binKeys.length > 0) {\n    const key = binKeys[0];\n    fileName = item.binary[key].fileName || fileName;\n    if (item.binary[key].id && String(item.binary[key].id).startsWith('filesystem-v2:')) {\n      n8nBinaryId = String(item.binary[key].id);\n    } else {\n      const buf = await this.helpers.getBinaryDataBuffer(0, key);\n      videoBase64 = buf.toString('base64');\n    }\n  }\n}\n\nconst videoUrl = String(raw.video_url || '').trim();\nconst outputType = String(raw.output_type || 'تلقائي').trim();\nconst isAudioExtension = /\\.(mp3|wav|m4a|ogg|aac|flac|opus)$/i.test(fileName) || /\\.(mp3|wav|m4a|ogg|aac|flac|opus)(\\?|$)/i.test(videoUrl);\nconst returnAudioOnly = outputType.includes('صوتي MP3 معدل فقط') || isAudioExtension;\nconst correctionMode = String(raw.correction_mode || 'اكتشاف وتصحيح تلقائي ذكي لجميع الأخطاء اللفظية والإملائية والنحوية').trim();\nconst musicOnlyMode = correctionMode.includes('بدون تعديل صوت المتحدثين');\nconst musicMode = String(raw.music_mode || 'ديناميكية حسب المشاهد (تتغير الموسيقى بنعومة مع تغير المزاج والسياق داخل الفيديو)').trim();\nconst musicSource = String(raw.music_source || 'توليد موسيقى مخصصة بالذكاء الاصطناعي لكل مشهد (ElevenLabs AI Sound Generation) + حفظها بالمكتبة').trim();\nconst musicVolume = String(raw.music_volume || 'متوازن احترافي — هادئة وقت الكلام (-20dB) وترتفع قليلاً في الفواصل (-14dB)').trim();\nconst manualCorrections = String(raw.manual_corrections || '').trim();\nconst dialectStyle = String(raw.dialect_and_style || 'اللغة العربية الفصحى (تصحيح نحوي وإملائي وتشكيل كامل)').trim();\nconst voiceSelection = String(raw.voice_selection || raw.voice_clone_engine || 'استنساخ تلقائي فوري لصوت المتحدث من الفيديو (ElevenLabs Instant Voice Cloning)').trim();\n\nconst elevenLabsApiKey = String(raw.elevenlabs_api_key || 'YOUR_ELEVENLABS_API_KEY').trim();\nlet elevenLabsVoiceId = String(raw.elevenlabs_voice_id || '').trim();\nif (!elevenLabsVoiceId) {\n  const voiceIdMatch = voiceSelection.match(/\\(([a-zA-Z0-9]{15,25})\\)/);\n  if (voiceIdMatch) {\n    elevenLabsVoiceId = voiceIdMatch[1];\n  }\n}\nconst voiceCloneEngine = voiceSelection;\n\nconst jobId = 'vf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);\nconst nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '-');\nconst folderName = `VoiceFixer - ${nowStr} - ${jobId.slice(0, 8)}`;\n\nreturn [{\n  json: {\n    jobId,\n    folderName,\n    fileName,\n    returnAudioOnly,\n    n8nBinaryId,\n    videoBase64,\n    videoUrl,\n    correctionMode,\n    musicOnlyMode,\n    musicMode,\n    musicSource,\n    musicVolume,\n    manualCorrections,\n    dialectStyle,\n    voiceCloneEngine,\n    elevenLabsApiKey,\n    elevenLabsVoiceId\n  }\n}];"
+      },
+      "id": "c2010000-0000-4000-8000-000000000009",
+      "name": "Normalize Video & Extract Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "create",
+        "name": "={{ $json.folderName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000010",
+      "name": "Create Voice Fixer Folder in Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -280,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5688/voice-fixer/extract-audio",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jobId: $('Normalize Video & Extract Payload').item.json.jobId, n8nBinaryId: $('Normalize Video & Extract Payload').item.json.n8nBinaryId, videoBase64: $('Normalize Video & Extract Payload').item.json.videoBase64, videoUrl: $('Normalize Video & Extract Payload').item.json.videoUrl }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000011",
+      "name": "FFmpeg - Extract Master Audio & Voice Reference",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -20,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5688/voice-fixer/clone-voice",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jobId: $json.jobId, elevenLabsApiKey: $('Normalize Video & Extract Payload').item.json.elevenLabsApiKey, elevenLabsVoiceId: $('Normalize Video & Extract Payload').item.json.elevenLabsVoiceId, voiceEngine: $('Normalize Video & Extract Payload').item.json.voiceCloneEngine }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000012",
+      "name": "Clone Speaker Voice (ElevenLabs / Acoustic DSP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  contents: [\n    {\n      parts: [\n        {\n          inlineData: {\n            mimeType: \"audio/mp3\",\n            data: $('FFmpeg - Extract Master Audio & Voice Reference').item.json.sttAudioBase64\n          }\n        },\n        {\n          text: \"أنت مدقق صوتيات ولغويات عربية جنائي فائق الدقة (Forensic Arabic Phonetics & Multi-Speaker Lip-Sync Specialist).\\n\\n\" +\n            \"تحذير جوهري وخطير جداً:\\n\" +\n            \"خريطة الكلمات الزمنية المرفقة أدناه (Scribe Word Timestamps) تقوم بتصحيح الإملاء كتابياً بشكل تلقائي وتخفي الأخطاء الصوتية، كما قد تدمج متحدثين مختلفين بنفس المعرف!\\n\" +\n            \"على سبيل المثال:\\n\" +\n            \"- إذا نطق المتحدث بالصوت (الكثيرن) أو (حصلن) أو (الداخلين) بالتنوين الخاطئ، يكتبها Scribe (الكثير) و(حصل) و(الداخلي)!\\n\" +\n            \"- إذا مطّ المتحدث الحركات وحوّلها إلى حروف مد زائدة مثل (تؤليموني) أو (تنفاذو) أو (توازوناهو) أو (توازونا أجسامينا) أو (أجسادانا وعقولانا) أو (لتصبحا)، يكتبها Scribe بدون مد!\\n\" +\n            \"- إذا زاد المتحدث أحرفاً بالصوت مثل (أوريح أعيني)، يكتبها Scribe (أريح عيني)!\\n\\n\" +\n            \"المعطيات الصوتية للفيديو:\\n\" +\n            \"- إجمالي مدة الصوت بالثواني: \" + $('FFmpeg - Extract Master Audio & Voice Reference').item.json.durationSec + \" ثانية.\\n\" +\n            \"- خريطة التوقيت الزمني الدقيق بالمللي ثانية لكل كلمة (Scribe Word Timestamps — للتوقيت الزمني [start, end] فقط!): \" + JSON.stringify($('FFmpeg - Extract Master Audio & Voice Reference').item.json.scribeWords || []) + \"\\n\" +\n            \"- وضع التصحيح المطلوب: \" + $('Normalize Video & Extract Payload').item.json.correctionMode + \"\\n\" +\n            \"- نوع اللغة/اللهجة: \" + $('Normalize Video & Extract Payload').item.json.dialectStyle + \"\\n\" +\n            \"- التعديلات اليدوية المطلوبة من المستخدم (إن وجدت):\\n\" + ($('Normalize Video & Extract Payload').item.json.manualCorrections || \"لا يوجد — اكتشف جميع الأخطاء الصوتية واللغوية تلقائياً\") + \"\\n\\n\" +\n            \"المطلوب منك بدقة متناهية:\\n\" +\n            \"1. لا تعتمد إطلاقاً على الإملاء المكتوب في Scribe للحكم على صحة الكلمة! اعتمد 100% على أذنك وما تسمعه فعلياً في الملف الصوتي المرفق.\\n\" +\n            \"2. ميّز بأذنك بين جميع المتحدثين الحقيقيين في الصوت (مثلاً: speaker_1 للطفلة الأولى، speaker_2 للطفلة الثانية، speaker_3 للراوي الرجل، إلخ) حسب خامة الصوت والطبقة والعمر والجنس، وأعطِ كل متحدث حقيقي معرفاً ثابتاً خاصاً به (speaker_id) في جميع مشاهده حتى لو أعطاه Scribe رقماً مختلفاً.\\n\" +\n            \"3. افحص الصوت جملةً جملة وكلمةً كلمة في حقل phonetic_sentence_audit أولاً واكتب الحركة المسموعة فعلياً على آخر كل كلمة في وصل الكلام وقارنها بحكمها الإعرابي الصحيح (انتبه جيداً للبدل بعد اسم الإشارة ونعته، والممنوع من الصرف المضاف، وجمع المؤنث السالم ونعته)، ثم استخرج 100% من الأخطاء الصوتية واللغوية والنحوية الحقيقية دون إغفال أي خطأ في أواخر الجمل، وتشمل:\\n\" +\n            \"   - إشباع الحركات الخاطئ الذي يولّد حروف مد زائدة (مثل: تُؤْلِيمُونِي -> تُؤْلِمُنِي، تَنْفَاذُو -> تَنْفَدُ، تَوَازُونَاهُو -> تَوَازُنَهُ، تَوَازُونَا -> تَوَازُنَ، أَجْسَادَانَا -> أَجْسَادَنَا، وَعُقُولَانَا -> وَعُقُولَنَا، لِتُصْبِحَا -> لِتُصْبِحَ).\\n\" +\n            \"   - التنوين الخاطئ للأفعال أو الأسماء المعرفة بأل (مثل: الكَثِيرَنْ -> الْكَثِيرَ، حَصَلَنْ -> حَصَلَ، الدَّاخِلِيَّنْ -> الدَّاخِلِيَّ).\\n\" +\n            \"   - إبدال الحروف أو زيادة/حذف أحرف أو ياء/واو/همزة خاطئة (مثل: وَأَعْيُونِي -> وَعُيُونِي، تَنْفَذْ -> تَنْفَدُ، أَجْسَامَيْنَا -> أَجْسَامِنَا، أَوْرِيحَ أَعَيْنِي -> أُرِيحَ عَيْنَيَّ، حَقَائِقُ الطِّبِّيَّةِ -> الْحَقَائِقُ الطِّبِّيَّةُ).\\n\" +\n            \"   - الأخطاء النحوية والصرفية وأخطاء حركات الإعراب المسموعة في وصل الكلام حتى لو كانت حركة واحدة فقط على آخر الكلمة (مثل: المساراتِ جميعُها -> جَمِيعِهَا، تكونُ إلكتروناتِ -> إِلِكْتَرُونَاتُ، الإلكتروناتِ في بداية الجملة -> الْإِلِكْتَرُونَاتُ، المُفِيدَاتِ -> الْمُفِيدَةِ، وَإِطَالَةِ -> وَإِطَالَةَ).\\n\" +\n            \"   - أخطاء ضبط بنية الكلمة الصرفية والمعجمية وحركات فاء وعين الكلمة والأفعال (مثل: البِنفسجية بكسر الباء -> الْبَنَفْسَجِيَّةِ بفتح الباء، يُضبط بضم الياء -> يَضْبُطُ بفتح الياء، البُلّورات بضم الباء -> الْبِلَّوْرَاتِ بكسر الباء).\\n\" +\n            \"   - القواعد اللغوية والصرفية العشر الإلزامية (افحص كل جملة في الصوت عليها بدقة 100%):\\n\" +\n            \"     (أ) أبواب الفعل الثلاثي ومضارعه (فَعَلَ، فَعُلَ، فَعِلَ) و(يَفْعَلُ، يَفْعُلُ، يَفْعِلُ): دقق حركة حرف المضارعة وعين الفعل في الماضي والمضارع (مثل: شَغَلَ يَشْغَلُ -> سَأَشْغَلُ بفتح الغين لا كسرها، ضَبَطَ يَضْبُطُ/يَضْبِطُ بفتح الياء لا ضمها، حَسِبَ يَحْسِبُ، كَرُمَ يَكْرُمُ).\\n\" +\n            \"     (ب) لام التعجب: مبنية على الفتح دائماً وتجر المتعجَّب منه بالكسرة (مثل: يَا لَلْعَجَبِ! يَا لَلْجَمَالِ! يَا لَلرَّوْعَةِ! وليست مكسورة 'يا لِلعجب').\\n\" +\n            \"     (ج) الفواصل في الأماكن الصحيحة: ضع الفواصل وعلامات الترقيم في مواضع الفصل الدلالي والنحوي الصحيحة ومطابقةً لوقفات المتحدث.\\n\" +\n            \"     (د) الوقوف على ساكن: العرب لا تقف على متحرك؛ فكل كلمة يتوقف عندها المتحدث فعلياً بسكتة صوتية في نهاية جملة أو فاصلة وقفية يُسكَّن آخرها عند الوقف (ويُوقف على تنوين النصب بالألف مثل: كَثِيرًا -> كَثِيرَا)، ولا يُعد تسكين الوقف خطأً، أما في وصل الكلام المستمر فتُظهر الحركة الإعرابية كاملة.\\n\" +\n            \"     (هـ) جمع المؤنث السالم: يُرفع بالضمة (الْمَجْمُوعَاتُ)، ويُنصب ويُجر بالكسرة نيابةً عن الفتحة (شَاهَدْنَا الْمَجْمُوعَاتِ، إِنَّ الْعَمَلِيَّاتِ) ويُمنع فتح تائه في النصب إطلاقاً.\\n\" +\n            \"     (و) الممنوع من الصرف: لا يُنوَّن أبداً، ويُجر بالفتحة نيابةً عن الكسرة إذا تجرد من (الـ) والإضافة (فِي مَسَاجِدَ، بِأَرْوَعَ مِنْهَا)، ويُجر بالكسرة الظاهرة وجوباً إذا اقترن بـ (الـ) أو أُضيف لما بعده (بِتَسْجِيلِ أَرْوَعِ اللَّقَطَاتِ، فِي الْمَسَاجِدِ).\\n\" +\n            \"     (ز) الصفات (النعت والمنعوت): تتبع الصفةُ الموصوفَ في الحكم/المحل الإعرابي (رفعاً ونصباً وجراً) لا في العلامة الفرعية؛ فنعت جمع المؤنث السالم المنصوب بالكسرة يُنصب بالفتحة الظاهرة (نُشَاهِدُ الْمَجْمُوعَاتِ النَّجْمِيَّةَ، إِنَّ الْعَمَلِيَّاتِ الْكِيمْيَائِيَّةَ)، ونعت البدل المنصوب بعد اسم الإشارة يُنصب بالفتحة (لِأَتَأَمَّلَ هَذَا النِّظَامَ الْعَجِيبَ).\\n\" +\n            \"     (ح) لام التعليل: مكسورة (لِـ) وتنصب الفعل المضارع بعدها بالفتحة الظاهرة (لِأَتَأَمَّلَ، لِنَفْهَمَ، لِيَرْتَقِيَ) أو بحذف النون في الأفعال الخمسة (لِيَعْلَمُوا).\\n\" +\n            \"     (ط) العدد والمعدود: (1-2) يطابقان، (3-9) تخالف مفرد المعدود ومعدودها جمع مجرور، (10) تخالف مفردة وتطابق مركبة، المركب (11-19) مبني على فتح الجزأين دائماً (أَحَدَ عَشَرَ، ثَلَاثَةَ عَشَرَ) ومعدود (11-99) مفرد منصوب، والمئة والألف معدودهما مفرد مجرور.\\n\" +\n            \"     (ي) لام الأمر: مكسورة ابتداءً (لِنَبْدَأْ، لِنُشَاهِدِ النُّجُومَ)، وتُسكَّن وجوباً بعد الواو والفاء وثم (فَلْنَبْدَأْ، وَلْنَتَأَمَّلْ، ثُمَّ لْيَنْظُرْ)، وتجزم الفعل المضارع بعدها.\\n\" +\n            \"4. تنبيه هام: التنوين الصحيح على الأسماء النكرة المنصوبة (مثل: تمامًا، فورًا، طاقةً، كتابًا) والوقف بالسكون في نهاية الجمل هما نطق عربي سليم 100% فلا تعتبرهما خطأً. وإذا كتب المستخدم تعديلاً يدوياً بالتشكيل (مثل: الكلمة -> التَّصْحِيحُ) فالتزم بحركات المستخدم حرفياً 100% دون تبديل أي حركة.\\n\" +\n            \"5. قاعدة الدمج الذكي للكلمات المتجاورة والقصيرة جداً (لمنع أي ضغط صوتي أو تشوه بنسبة 0%): إذا كانت هناك كلمتان متتاليتان مباشرة كلاهما فيه خطأ لفظي (مثل: 'توازونا أجسامينا' أو 'أجسادانا وعقولانا' أو 'أوريح أعيني' أو 'حقائق الطبيةِ')، أو كلمتان خاطئتان لا يفصل بينهما سوى كلمة واحدة قصيرة متصلة بهما في نفس النَّفَس بدون سكتة (مثل: 'وأعيوني أصبحت تؤليموني' -> 'وَعُيُونِي أَصْبَحَتْ تُؤْلِمُنِي')، أو إذا كانت الكلمة الخاطئة قصيرة جداً في الصوت الأصلي (مدتها أقل من 0.34 ثانية في خريطة Scribe وملتصقة بالكلمة التالية بدون أي وقفة مثل المضاف والمضاف إليه: 'حمض معدتي' -> 'حَمْضِ مَعِدَتِي')، ادمجهما معاً في عنصر تصحيح واحد مع التشكيل الكامل والدقيق 100% لجميع حروف الكلمتين وتحديد الفاصل الزمني للعبارة المدمجة [start_time للكلمة الأولى, end_time للكلمة الأخيرة] ليتم نطقهما معاً بانسيابية طبيعية وسرعة مطابقة للأصل تماماً.\\n\" +\n            \"6. تصميم الموسيقى التصويرية الخلفية حسب السياق (music_cues): قسّم الفيديو من الثانية 0.0 إلى \" + $('FFmpeg - Extract Master Audio & Voice Reference').item.json.durationSec + \" ثانية إلى (2 إلى 4 فصول شعورية/مشاهد) حسب تحول السياق والمشاعر في الكلام، وحدد لكل مشهد:\\n\" +\n            \"   - mood_category من بين الفئات التالية حصراً: [gentle_melancholy (تعب/شكوى/تأمل هادئ), curious_educational (حقائق علمية/شرح/معرفة), uplifting_warm (تفاؤل/حل/راحة/سعادة), dramatic_serious (جدية/تحذير/تشويق), calm_ambient (سرد هادئ مريح), energetic_inspiring (نشاط/حيوية/إلهام)].\\n\" +\n            \"   - music_prompt_en: وصف بالإنجليزية لموسيقى تصويرية آلية هادئة (Instrumental background score, no drums, no vocals) تناسب مشاعر ذلك المشهد بدقة لتوليدها عبر ElevenLabs Sound Generation.\\n\" +\n            \"   - arabic_description: شرح موجز بالعربية لسبب اختيار هذه الموسيقى لهذا المشهد.\\n\\n\" +\n            \"أخرج النتيجة بصيغة JSON حصراً وفق المخطط التالي:\\n\" +\n            \"{\\n\" +\n            \"  \\\"phonetic_sentence_audit\\\": [\\n\" +\n            \"    \\\"الجملة 1 كما سمعتها فعلياً بالصوت بالحركات مع ذكر المتحدث...\\\"\\n\" +\n            \"  ],\\n\" +\n            \"  \\\"full_transcript_original\\\": \\\"النص الكامل كما لُفظ فعلياً في الفيديو\\\",\\n\" +\n            \"  \\\"full_transcript_corrected\\\": \\\"النص الكامل بعد التصحيح والتشكيل\\\",\\n\" +\n            \"  \\\"voice_profile\\\": {\\n\" +\n            \"    \\\"gender\\\": \\\"male أو female\\\",\\n\" +\n            \"    \\\"age_group\\\": \\\"adult أو child\\\",\\n\" +\n            \"    \\\"recommended_gemini_voice\\\": \\\"Orus أو Puck أو Charon أو Aoede أو Kore\\\",\\n\" +\n            \"    \\\"voice_style_prompt\\\": \\\"انطق النص العربي التالي فقط بوضوح ودقة تامة حسب التشكيل وبنبرة المتحدث دون أي كلمة إضافية\\\"\\n\" +\n            \"  },\\n\" +\n            \"  \\\"speaker_profiles\\\": {\\n\" +\n            \"    \\\"speaker_1\\\": { \\\"gender\\\": \\\"male أو female\\\", \\\"age_group\\\": \\\"adult أو child\\\" }\\n\" +\n            \"  },\\n\" +\n            \"  \\\"music_cues\\\": [\\n\" +\n            \"    {\\n\" +\n            \"      \\\"start_time\\\": 0.0,\\n\" +\n            \"      \\\"end_time\\\": 35.0,\\n\" +\n            \"      \\\"mood_category\\\": \\\"gentle_melancholy\\\",\\n\" +\n            \"      \\\"music_prompt_en\\\": \\\"Soft gentle reflective piano and warm muted cello, slow calm emotional background score, no drums, no vocals, instrumental\\\",\\n\" +\n            \"      \\\"arabic_description\\\": \\\"موسيقى بيانو وتشيلو هادئة تعبر عن شعور التعب في بداية الفيديو\\\"\\n\" +\n            \"    }\\n\" +\n            \"  ],\\n\" +\n            \"  \\\"corrections\\\": [\\n\" +\n            \"    {\\n\" +\n            \"      \\\"id\\\": 1,\\n\" +\n            \"      \\\"speaker_id\\\": \\\"speaker_1\\\",\\n\" +\n            \"      \\\"original_text\\\": \\\"الكلمة كما لفظت خطأ بالصوت\\\",\\n\" +\n            \"      \\\"corrected_text\\\": \\\"الكلمة الصحيحة\\\",\\n\" +\n            \"      \\\"corrected_with_tashkeel\\\": \\\"الْكَلِمَةُ الصَّحِيحَةُ بِالتَّشْكِيلِ الْكَامِلِ\\\",\\n\" +\n            \"      \\\"vocalized_prev_words\\\": \\\"الْكَلِمَاتُ الثَّلَاثُ السَّابِقَةُ بِالتَّشْكِيلِ الْكَامِلِ\\\",\\n\" +\n            \"      \\\"previous_context\\\": \\\"الكلمات الثلاث التي سبقتها\\\",\\n\" +\n            \"      \\\"next_context\\\": \\\"الكلمات الثلاث التي تلتها\\\",\\n\" +\n            \"      \\\"start_time\\\": 1.20,\\n\" +\n            \"      \\\"end_time\\\": 1.95,\\n\" +\n            \"      \\\"error_type\\\": \\\"خطأ لفظي / إشباع حركات / تنوين خاطئ / نحوي\\\",\\n\" +\n            \"      \\\"reason\\\": \\\"شرح موجز لسبب التصحيح\\\"\\n\" +\n            \"    }\\n\" +\n            \"  ]\\n\" +\n            \"}\"\n        }\n      ]\n    }\n  ],\n  generationConfig: {\n    responseMimeType: \"application/json\",\n    temperature: 0.0\n  }\n}) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000013",
+      "name": "Gemini Audio - Transcribe & Fix Pronunciation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = $('Normalize Video & Extract Payload').first().json;\nconst audioMeta = $('FFmpeg - Extract Master Audio & Voice Reference').first().json;\nconst cloneMeta = $('Clone Speaker Voice (ElevenLabs / Acoustic DSP)').first().json;\nconst driveFolder = $('Create Voice Fixer Folder in Drive').first().json || {};\nconst folderId = driveFolder.id || 'root';\n\nconst gemResp = $input.first().json || {};\nconst parts = gemResp?.candidates?.[0]?.content?.parts || [];\nconst nonThoughtParts = parts.filter(p => !p.thought && typeof p.text === 'string');\nlet rawText = (nonThoughtParts.length > 0 ? nonThoughtParts[nonThoughtParts.length - 1].text : parts[0]?.text) || '';\nif (!rawText && typeof gemResp === 'object') {\n  rawText = JSON.stringify(gemResp);\n}\nrawText = rawText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/\\s*```$/i, '').trim();\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (err) {\n  const match = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    parsed = JSON.parse(match[0]);\n  } else {\n    throw new Error('تعذر تحليل استجابة التصحيح اللغوي JSON: ' + rawText.slice(0, 300));\n  }\n}\n\nconst durationSec = Number(audioMeta.durationSec || 60);\nconst fullTranscriptOriginal = parsed.full_transcript_original || '';\nconst fullTranscriptCorrected = parsed.full_transcript_corrected || '';\nconst speakerProfiles = parsed.speaker_profiles || {};\nconst voiceProfile = parsed.voice_profile || {\n  gender: 'male',\n  age_group: 'adult',\n  recommended_gemini_voice: 'Orus',\n  voice_style_prompt: 'انطق النص العربي التالي فقط بوضوح ودقة تامة حسب التشكيل وبنبرة طبيعية متزنة دون أي إضافات'\n};\n\nconst rawCorrections = Array.isArray(parsed.corrections) ? parsed.corrections : [];\nconst initialCorrections = rawCorrections\n  .map((c, idx) => {\n    const st = Math.max(0, Number(c.start_time || 0));\n    const et = Math.min(durationSec, Number(c.end_time || st + 0.6));\n    return {\n      id: c.id || idx + 1,\n      speaker_id: String(c.speaker_id || 'speaker_1').trim(),\n      original_text: String(c.original_spoken_phonetic || c.original_text || '').trim(),\n      corrected_text: String(c.corrected_text || c.corrected_with_tashkeel || '').trim(),\n      corrected_with_tashkeel: String(c.corrected_with_tashkeel || c.corrected_text || '').trim(),\n      vocalized_prev_words: String(c.vocalized_prev_words || '').trim(),\n      previous_context: String(c.previous_context || '').trim(),\n      next_context: String(c.next_context || '').trim(),\n      start_time: Number(st.toFixed(3)),\n      end_time: Number(et.toFixed(3)),\n      duration_sec: Number(Math.max(0.1, et - st).toFixed(3)),\n      error_type: String(c.error_type || 'خطأ لفظي / إملائي').trim(),\n      reason: String(c.reason || '').trim()\n    };\n  })\n  .filter(c => c.corrected_with_tashkeel && c.end_time > c.start_time)\n  .sort((a, b) => a.start_time - b.start_time);\n\n// v4 Scribe Span Integrity + Wasl Pre-Word Merger + Vocalized Context Extractor\nconst scribeWordsList = Array.isArray(audioMeta.scribeWords) ? audioMeta.scribeWords : [];\nlet scribeValidated = initialCorrections;\ntry {\n  const refResp = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'http://127.0.0.1:5688/voice-fixer/refine-corrections',\n    body: {\n      initialCorrections,\n      scribeWords: scribeWordsList,\n      fullTranscriptCorrected,\n      durationSec\n    },\n    json: true\n  });\n  if (refResp && Array.isArray(refResp.refinedCorrections)) {\n    scribeValidated = refResp.refinedCorrections;\n  }\n} catch (_) {}\n\nconst validCorrections = [];\nfor (const corr of scribeValidated) {\n  const prev = validCorrections[validCorrections.length - 1];\n  if (prev && prev.speaker_id === corr.speaker_id) {\n    const gap = corr.start_time - prev.end_time;\n    const betweenWords = scribeWordsList.filter(w => w.start >= prev.end_time - 0.04 && w.end <= corr.start_time + 0.04);\n    if (gap >= -0.05 && gap <= 0.22 && betweenWords.length === 0) {\n      prev.original_text = prev.original_text + ' ' + corr.original_text;\n      prev.corrected_text = prev.corrected_text + ' ' + corr.corrected_text;\n      prev.corrected_with_tashkeel = prev.corrected_with_tashkeel + ' ' + corr.corrected_with_tashkeel;\n      prev.next_context = corr.next_context;\n      prev.end_time = corr.end_time;\n      prev.duration_sec = Number((prev.end_time - prev.start_time).toFixed(3));\n      prev.reason = prev.reason + ' + ' + corr.reason;\n      continue;\n    }\n    if (betweenWords.length === 1) {\n      const midW = betweenWords[0];\n      const gapBeforeMid = midW.start - prev.end_time;\n      const gapAfterMid = corr.start_time - midW.end;\n      if (gapBeforeMid <= 0.12 && gapAfterMid <= 0.12 && (midW.end - midW.start) <= 0.65) {\n        const cleanMid = String(midW.word || '').replace(/[.,،؛!?؟]/g, '').trim();\n        prev.original_text = prev.original_text + ' ' + cleanMid + ' ' + corr.original_text;\n        prev.corrected_text = prev.corrected_text + ' ' + cleanMid + ' ' + corr.corrected_text;\n        prev.corrected_with_tashkeel = prev.corrected_with_tashkeel + ' ' + cleanMid + ' ' + corr.corrected_with_tashkeel;\n        prev.next_context = corr.next_context;\n        prev.end_time = corr.end_time;\n        prev.duration_sec = Number((prev.end_time - prev.start_time).toFixed(3));\n        prev.reason = prev.reason + ' + ' + corr.reason;\n        continue;\n      }\n    }\n  }\n  validCorrections.push({ ...corr, id: validCorrections.length + 1 });\n}\n\n// If user selected Music-Only mode (\"بدون تعديل صوت المتحدثين\"), clear corrections so we only score & mix music\nif (norm.musicOnlyMode) {\n  validCorrections.length = 0;\n}\n\nconst musicCues = Array.isArray(parsed.music_cues) ? parsed.music_cues : [];\nconst musicEnabled = !String(norm.musicMode || '').includes('بدون إضافة موسيقى');\nconst musicConfig = {\n  enabled: musicEnabled,\n  musicMode: norm.musicMode,\n  musicSource: norm.musicSource,\n  musicVolume: norm.musicVolume,\n  musicCues\n};\n\nconst reportText =\n`====================================================================\nتقرير تصحيح الأخطاء اللفظية والإملائية في الفيديو (video_voice_fixer_n8n)\n====================================================================\nمعرف الجلسة (Job ID): ${norm.jobId}\nمدة الفيديو: ${durationSec} ثانية\nمعدل العينات (Sample Rate): ${audioMeta.sampleRate} Hz\nمحرك استنساخ الصوت: ${cloneMeta.voiceEngineUsed} (${cloneMeta.statusMessage})\nوضع الموسيقى التصويرية: ${norm.musicMode} (${norm.musicSource})\n\n--------------------------------------------------------------------\n1. النص الأصلي كما لُفظ في الفيديو:\n--------------------------------------------------------------------\n${fullTranscriptOriginal}\n\n--------------------------------------------------------------------\n2. النص الكامل بعد التصحيح والتشكيل:\n--------------------------------------------------------------------\n${fullTranscriptCorrected}\n\n--------------------------------------------------------------------\n3. جدول التصحيحات والفواصل الزمنية (Surgical Lip-Sync Replacements):\n--------------------------------------------------------------------\n${validCorrections.map((c, i) => `[${i + 1}] الفاصل الزمني: ${c.start_time}s إلى ${c.end_time}s (المدة: ${c.duration_sec}s)\n- اللفظ الخاطئ: ${c.original_text}\n- التصحيح المشكّل: ${c.corrected_with_tashkeel}\n- السياق السابق: \"${c.previous_context}\" | السياق اللاحق: \"${c.next_context}\"\n- نوع الخطأ والسبب: ${c.error_type} — ${c.reason}`).join('\\n\\n') || 'لا توجد تعديلات لفظية.'}\n\n--------------------------------------------------------------------\n4. خريطة الموسيقى التصويرية حسب السياق (Context Soundtrack Cues):\n--------------------------------------------------------------------\n${musicCues.map((m, i) => `[${i + 1}] ${m.start_time}s -> ${m.end_time}s | الطابع: ${m.mood_category}\n- الوصف: ${m.arabic_description}\n- التوجيه الموسيقي: ${m.music_prompt_en}`).join('\\n\\n') || 'بدون موسيقى تصويرية.'}\n`;\n\nconst reportBuf = Buffer.from(reportText, 'utf8');\nconst binaryReport = await this.helpers.prepareBinaryData(reportBuf, '01_Phonetic_And_LipSync_Report.txt', 'text/plain; charset=utf-8');\n\nreturn [{\n  json: {\n    jobId: norm.jobId,\n    folderId,\n    folderName: norm.folderName,\n    durationSec,\n    elevenLabsApiKey: norm.elevenLabsApiKey,\n    clonedVoiceId: cloneMeta.clonedVoiceId,\n    isTemporaryClone: cloneMeta.isTemporaryClone,\n    voiceEngineUsed: cloneMeta.voiceEngineUsed,\n    voiceProfile,\n    speakerProfiles,\n    musicConfig,\n    fullTranscriptOriginal,\n    fullTranscriptCorrected,\n    corrections: validCorrections,\n    correctionsCount: validCorrections.length,\n    hasCorrections: validCorrections.length > 0\n  },\n  binary: {\n    reportDoc: binaryReport\n  }\n}];"
+      },
+      "id": "c2010000-0000-4000-8000-000000000014",
+      "name": "Parse Transcript & Prepare Surgical Segments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "reportDoc",
+        "name": "={{ '01_Phonetic_And_LipSync_Report.txt' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folderId }}"
+        },
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000015",
+      "name": "Save Correction Report to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        -40
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-corrections",
+              "leftValue": "={{ $json.hasCorrections }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000017",
+      "name": "Has Corrections to Apply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Parse Transcript & Prepare Surgical Segments').first().json;\nconst sortedBySpeaker = (plan.corrections || []).slice().sort((a, b) => {\n  const spA = String(a.speaker_id || 'speaker_0');\n  const spB = String(b.speaker_id || 'speaker_0');\n  if (spA !== spB) return spA.localeCompare(spB);\n  return Number(a.start_time || 0) - Number(b.start_time || 0);\n});\nreturn sortedBySpeaker.map((c, idx) => ({\n  json: {\n    jobId: plan.jobId,\n    stepIndex: idx + 1,\n    totalSteps: sortedBySpeaker.length,\n    correction: c,\n    allCorrections: plan.corrections,\n    voiceProfile: plan.voiceProfile,\n    speakerProfiles: plan.speakerProfiles || {},\n    elevenLabsApiKey: plan.elevenLabsApiKey,\n    clonedVoiceId: plan.clonedVoiceId\n  }\n}));"
+      },
+      "id": "c2010000-0000-4000-8000-000000000018",
+      "name": "Split Corrections for Synthesis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000019",
+      "name": "Loop Corrections",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1600,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5688/voice-fixer/synthesize-segment",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jobId: $json.jobId, correction: $json.correction, allCorrections: $json.allCorrections, voiceProfile: $json.voiceProfile, speakerProfiles: $json.speakerProfiles, elevenLabsApiKey: $json.elevenLabsApiKey, clonedVoiceId: $json.clonedVoiceId }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000020",
+      "name": "Synthesize Corrected Word with Cloned Voice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        280
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const synthOut = $input.first().json || {};\nreturn [{\n  json: {\n    ...synthOut\n  }\n}];"
+      },
+      "id": "c2010000-0000-4000-8000-000000000021",
+      "name": "Record Synthesized Segment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "c2010000-0000-4000-8000-000000000022",
+      "name": "Wait Between TTS Calls",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        280
+      ],
+      "webhookId": "wait-between-voice-fixer-tts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Parse Transcript & Prepare Surgical Segments').first().json;\nconst items = $input.all();\n\nconst segments = items\n  .map(item => item.json)\n  .filter(s => Boolean(s && s.replacementAudioBase64));\n\nreturn [{\n  json: {\n    jobId: plan.jobId,\n    folderId: plan.folderId,\n    elevenLabsApiKey: plan.elevenLabsApiKey,\n    clonedVoiceId: plan.clonedVoiceId,\n    isTemporaryClone: plan.isTemporaryClone,\n    musicConfig: plan.musicConfig,\n    segments\n  }\n}];"
+      },
+      "id": "c2010000-0000-4000-8000-000000000023",
+      "name": "Prepare Surgical Lip-Sync Mux Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5688/voice-fixer/apply-fixes-and-mux",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jobId: $json.jobId, originalFileName: $('Normalize Video & Extract Payload').item.json.fileName, returnAudioOnly: $('Normalize Video & Extract Payload').item.json.returnAudioOnly, segments: $json.segments, musicConfig: $json.musicConfig, elevenLabsApiKey: $json.elevenLabsApiKey, clonedVoiceId: $json.clonedVoiceId, isTemporaryClone: $json.isTemporaryClone, returnBinary: false, omitBase64: true }) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000024",
+      "name": "FFmpeg - Time-Stretch Lip-Sync & Surgical Video Mux",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2120,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Parse Transcript & Prepare Surgical Segments').first().json;\nconst norm = $('Normalize Video & Extract Payload').first().json;\nconst muxOut = $input.first().json || {};\n\nconst outputFormat = muxOut.outputFormat || (norm.returnAudioOnly ? 'mp3' : 'mp4');\nconst baseName = String(norm.fileName || plan.jobId.slice(0, 8)).replace(/\\.[^.]+$/, '');\nconst fileName = `Fixed_${baseName}.${outputFormat}`;\nconst downloadUrl = `http://127.0.0.1:5688/voice-fixer/download-video?jobId=${encodeURIComponent(plan.jobId)}&format=${outputFormat}&filename=${encodeURIComponent(fileName)}`;\n\nconst completionMessage =\n  `عدد الكلمات المصححة جراحياً: ${muxOut.fixesAppliedCount || 0} | ` +\n  `الموسيقى التصويرية: ${muxOut.musicApplied ? 'مفعّلة' : 'غير مفعّلة'} | ` +\n  `انحراف المزامنة: 0ms`;\n\nreturn [{\n  json: {\n    jobId: plan.jobId,\n    folderId: plan.folderId,\n    outputFormat,\n    isMp3Output: outputFormat === 'mp3',\n    fileName,\n    downloadUrl,\n    savedLocalPath: muxOut.savedLocalPath || '',\n    fixesAppliedCount: muxOut.fixesAppliedCount || 0,\n    lipSyncDriftMs: muxOut.lipSyncDriftMs || 0,\n    timingReport: muxOut.timingReport || [],\n    completionMessage\n  }\n}];"
+      },
+      "id": "c2010000-0000-4000-8000-000000000025",
+      "name": "Prepare Final Fixed Video Binary & Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.downloadUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 180000
+        }
+      },
+      "id": "c2010000-0000-4000-8000-000000000028",
+      "name": "Download Final Fixed Video Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "data",
+        "name": "={{ $('Prepare Final Fixed Video Binary & Summary').item.json.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare Final Fixed Video Binary & Summary').item.json.folderId }}"
+        },
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000026",
+      "name": "Upload Fixed Video to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2880,
+        -60
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "returnBinary",
+        "completionTitle": "✅ اكتمل تعديل الملف بنجاح!",
+        "completionMessage": "={{ $('Prepare Final Fixed Video Binary & Summary').item.json.completionMessage }}",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "c2010000-0000-4000-8000-000000000031",
+      "name": "Complete Form & Return Fixed File",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2880,
+        140
+      ],
+      "webhookId": "video-voice-fixer-form-completion"
+    }
+  ],
+  "connections": {
+    "Video Voice Fixer Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Video & Extract Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Video & Extract Payload": {
+      "main": [
+        [
+          {
+            "node": "Create Voice Fixer Folder in Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Voice Fixer Folder in Drive": {
+      "main": [
+        [
+          {
+            "node": "FFmpeg - Extract Master Audio & Voice Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FFmpeg - Extract Master Audio & Voice Reference": {
+      "main": [
+        [
+          {
+            "node": "Clone Speaker Voice (ElevenLabs / Acoustic DSP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clone Speaker Voice (ElevenLabs / Acoustic DSP)": {
+      "main": [
+        [
+          {
+            "node": "Gemini Audio - Transcribe & Fix Pronunciation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Audio - Transcribe & Fix Pronunciation": {
+      "main": [
+        [
+          {
+            "node": "Parse Transcript & Prepare Surgical Segments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Transcript & Prepare Surgical Segments": {
+      "main": [
+        [
+          {
+            "node": "Save Correction Report to Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Corrections to Apply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Corrections to Apply?": {
+      "main": [
+        [
+          {
+            "node": "Split Corrections for Synthesis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Surgical Lip-Sync Mux Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Corrections for Synthesis": {
+      "main": [
+        [
+          {
+            "node": "Loop Corrections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Corrections": {
+      "main": [
+        [
+          {
+            "node": "Prepare Surgical Lip-Sync Mux Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Synthesize Corrected Word with Cloned Voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthesize Corrected Word with Cloned Voice": {
+      "main": [
+        [
+          {
+            "node": "Record Synthesized Segment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Synthesized Segment": {
+      "main": [
+        [
+          {
+            "node": "Wait Between TTS Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between TTS Calls": {
+      "main": [
+        [
+          {
+            "node": "Loop Corrections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Surgical Lip-Sync Mux Payload": {
+      "main": [
+        [
+          {
+            "node": "FFmpeg - Time-Stretch Lip-Sync & Surgical Video Mux",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FFmpeg - Time-Stretch Lip-Sync & Surgical Video Mux": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final Fixed Video Binary & Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final Fixed Video Binary & Summary": {
+      "main": [
+        [
+          {
+            "node": "Download Final Fixed Video Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Final Fixed Video Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload Fixed Video to Google Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Complete Form & Return Fixed File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

@@ -1,0 +1,1121 @@
+{
+  "name": "AI Instagram Awareness Studio (Posts + Reels)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "🚀 مولّد البوستات والريلز التوعوية الاحترافية (Instagram)",
+        "formDescription": "أدخل موضوع البوست التوعوي والمجال، وسيقوم النظام بهندسة الحملة تسويقياً وتوليد الصور الواقعية وفيديو الريلز (32-40 ثانية) مع التعليق الصوتي وإرسالها إلى تلغرام و Google Drive.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "الموضوع أو الفكرة التوعوية",
+              "fieldType": "textarea",
+              "fieldName": "topic",
+              "placeholder": "مثال: أضرار السهر واستخدام الشاشات قبل النوم على التركيز والذاكرة...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "المجال والجمهور المستهدف",
+              "fieldName": "niche",
+              "placeholder": "مثال: التوعية الصحية والتربوية - أولياء الأمور والطلاب والشباب",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "نوع المحتوى المطلوب",
+              "fieldType": "dropdown",
+              "fieldName": "content_type",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "الباقة الكاملة (صور واقعية + ريلز 32-40 ثانية)"
+                  },
+                  {
+                    "option": "بوستات صور واقعية فقط"
+                  },
+                  {
+                    "option": "فيديو ريلز سينمائي فقط (32-40 ثانية)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "عدد الصور التوعوية (سلايدات)",
+              "fieldType": "dropdown",
+              "fieldName": "image_count",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "3"
+                  },
+                  {
+                    "option": "1"
+                  },
+                  {
+                    "option": "2"
+                  },
+                  {
+                    "option": "4"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "مدة فيديو الريلز المستهدفة",
+              "fieldType": "dropdown",
+              "fieldName": "reel_duration",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "40 ثانية (5 مشاهد سينمائية × 8 ثوانٍ)"
+                  },
+                  {
+                    "option": "32 ثانية (4 مشاهد سينمائية × 8 ثوانٍ)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "الأسلوب السيكولوجي والتسويقي",
+              "fieldType": "dropdown",
+              "fieldName": "marketing_style",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "التسويق العصبي والقصصي (Neuromarketing & Storytelling)"
+                  },
+                  {
+                    "option": "كسر النمط والصدمة الإيجابية (Pattern Interrupt & Hook)"
+                  },
+                  {
+                    "option": "العلمي المبسط والموثوق (Evidence-Based Authority)"
+                  },
+                  {
+                    "option": "العاطفي الواقعي المؤثر (Emotional Empathy)"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000002",
+      "name": "Awareness Campaign Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -736,
+        352
+      ],
+      "webhookId": "awareness-posts-form"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000003",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1408,
+        64
+      ],
+      "webhookId": "awareness-posts-telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nconst chatId = msg.chat?.id || 'YOUR_TELEGRAM_CHAT_ID';\nconst rawText = (msg.text || msg.caption || '').trim();\n\nif (!rawText || rawText === '/start' || rawText === '/help' || rawText === 'مساعدة') {\n  return [{\n    json: {\n      isHelp: true,\n      chatId\n    }\n  }];\n}\n\n// Allow optional pipe/line formatting:\n// الموضوع | المجال | النوع (الكل/صور/ريلز) | المدة (32/40)\nconst parts = rawText.split('|').map(s => s.trim()).filter(Boolean);\nconst topic = parts[0] || rawText;\nconst niche = parts[1] || 'توعية عامة وتطوير جودة الحياة - الجمهور العربي على انستغرام';\nconst typeInput = (parts[2] || 'الكل').toLowerCase();\nconst durInput = parts[3] || '40';\n\nlet content_type = 'الباقة الكاملة (صور واقعية + ريلز 32-40 ثانية)';\nif (typeInput.includes('صور') && !typeInput.includes('ريلز') && !typeInput.includes('كل')) {\n  content_type = 'بوستات صور واقعية فقط';\n} else if (typeInput.includes('ريلز') || typeInput.includes('فيديو')) {\n  if (!typeInput.includes('صور') && !typeInput.includes('كل')) {\n    content_type = 'فيديو ريلز سينمائي فقط (32-40 ثانية)';\n  }\n}\n\nconst reel_duration = durInput.includes('32')\n  ? '32 ثانية (4 مشاهد سينمائية × 8 ثوانٍ)'\n  : '40 ثانية (5 مشاهد سينمائية × 8 ثوانٍ)';\n\nreturn [{\n  json: {\n    isHelp: false,\n    source: 'telegram',\n    chatId,\n    topic,\n    niche,\n    content_type,\n    image_count: '3',\n    reel_duration,\n    marketing_style: 'التسويق العصبي والقصصي (Neuromarketing & Storytelling)'\n  }\n}];"
+      },
+      "id": "b1010000-0000-4000-8000-000000000004",
+      "name": "Parse Telegram Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-help",
+              "leftValue": "={{ $json.isHelp }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000005",
+      "name": "Is Help Command?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -960,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "👋 <b>أهلاً بك في استوديو البوستات والريلز التوعوية الذكي (Instagram AI Studio)!</b>\n\n🚀 <b>طريقة الاستخدام السريعة:</b>\nأرسل فكرة البوست مباشرة في رسالة (مثال: <i>أهمية شرب الماء فور الاستيقاظ لصحة الدماغ</i>) وسيقوم النظام بتوليد:\n1️⃣ <b>الكابشن التسويقي الاحترافي والهاشتاقات</b>\n2️⃣ <b>3 صور توعوية واقعية عالية الدقة</b>\n3️⃣ <b>فيديو ريلز واقعي (32-40 ثانية بمقاس 9:16) مع تعليق صوتي عربي</b>\n4️⃣ <b>أرشفة كاملة في Google Drive</b>\n\n💡 <b>تخصيص متقدم (اختياري):</b>\nيمكنك الفصل بعلامة <code>|</code> هكذا:\n<code>الموضوع | المجال والجمهور | الكل أو صور أو ريلز | 40 أو 32</code>",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000006",
+      "name": "Send Telegram Help Guide",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -736,
+        160
+      ],
+      "webhookId": "c2ddedde-7992-54b5-8fc5-4b1cd0885766",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ '⏳ <b>تم استلام الفكرة التوعوية بنجاح!</b>\\n\\n📌 <b>الموضوع:</b> ' + $json.topic + '\\n🎯 <b>المجال:</b> ' + $json.niche + '\\n📦 <b>المطلوب:</b> ' + $json.content_type + '\\n\\n🧠 جاري هندسة الحملة التسويقية وتوليد الصور الواقعية ومشاهد الريلز السينمائية عبر Gemini...' }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000007",
+      "name": "Send Telegram Ack",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -736,
+        -32
+      ],
+      "webhookId": "155e91bd-4acd-5c81-8c35-f8d478e39af6",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\n// If coming from Send Telegram Ack, pull parsed data from Parse Telegram Message\nlet data = raw;\nif (raw.message_id && !raw.topic) {\n  try {\n    data = $('Parse Telegram Message').first().json;\n  } catch (e) {}\n}\n\nconst topic = (data.topic || 'موضوع توعوي عام').trim();\nconst niche = (data.niche || 'التوعية العامة وتطوير الذات').trim();\nconst contentTypeRaw = data.content_type || 'الباقة الكاملة (صور واقعية + ريلز 32-40 ثانية)';\nconst marketingStyle = data.marketing_style || 'التسويق العصبي والقصصي (Neuromarketing & Storytelling)';\nconst imageCount = Math.min(Math.max(parseInt(data.image_count || '3', 10) || 3, 1), 4);\nconst reelDurationRaw = String(data.reel_duration || '40');\nconst sceneCount = reelDurationRaw.includes('32') ? 4 : 5;\nconst targetDurationSeconds = sceneCount * 8; // 32s or 40s\n\nconst generateImages = contentTypeRaw.includes('الباقة الكاملة') || contentTypeRaw.includes('صور');\nconst generateReels = contentTypeRaw.includes('الباقة الكاملة') || contentTypeRaw.includes('ريلز') || contentTypeRaw.includes('فيديو');\n\nconst chatId = data.chatId || 'YOUR_TELEGRAM_CHAT_ID';\nconst nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '-');\nconst cleanTopic = topic.replace(/[\\\\/:*?\"<>|]/g, '').slice(0, 40).trim();\nconst folderName = `Awareness - ${cleanTopic} - ${nowStr}`;\n\nreturn [{\n  json: {\n    topic,\n    niche,\n    contentTypeRaw,\n    marketingStyle,\n    imageCount,\n    sceneCount,\n    targetDurationSeconds,\n    generateImages,\n    generateReels,\n    chatId,\n    folderName\n  }\n}];"
+      },
+      "id": "b1010000-0000-4000-8000-000000000008",
+      "name": "Normalize Campaign Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $json.folderName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000009",
+      "name": "Create Campaign Folder in Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -288,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.8-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.8-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=أنت كبير خبراء التسويق العصبي (Chief Neuromarketing Strategist) ومخرج إبداعي سينمائي (Creative Director) متخصص في صناعة المحتوى التوعوي الفيروسي (Viral Awareness Content) لمنصة Instagram (صور + ريلز).\n\nبيانات الحملة التوعوية المطلوبة:\n- الموضوع التوعوي الأساسي: {{ $('Normalize Campaign Input').item.json.topic }}\n- المجال والجمهور المستهدف: {{ $('Normalize Campaign Input').item.json.niche }}\n- الأسلوب السيكولوجي والتسويقي: {{ $('Normalize Campaign Input').item.json.marketingStyle }}\n- عدد الصور التوعوية المطلوبة: {{ $('Normalize Campaign Input').item.json.imageCount }}\n- عدد مشاهد الريلز السينمائية: {{ $('Normalize Campaign Input').item.json.sceneCount }} مشاهد (مدة كل مشهد 8 ثوانٍ = الإجمالي {{ $('Normalize Campaign Input').item.json.targetDurationSeconds }} ثانية).\n\nالمطلوب منك تطبيق أحدث ما توصل إليه العلم في التسويق الرقمي وعلم نفس المستهلك (Behavioral Science & Attention Economy):\n1. خطاف بصري ونفسي خاطف (Pattern Interrupt Hook) في أول 3 ثوانٍ يوقف التمرير فوراً (Scroll-Stopping).\n2. بناء القصة التوعوية وفق نموذج (Hook -> Relatable Pain/Mistake -> Scientific/Awareness Shift -> Actionable Micro-Habit -> Save/Share CTA).\n3. صور فوتوغرافية واقعية جداً (Photorealistic Editorial Photography) خالية من التشوه، تعكس مشاعر إنسانية حقيقية وبيئة واقعية معاصرة بدون نصوص معقدة داخل الصورة.\n4. فيديو ريلز واقعي سينمائي مترابط بصرياً مكون من {{ $('Normalize Campaign Input').item.json.sceneCount }} مشاهد (كل مشهد 8 ثوانٍ بمقاس طولي 9:16) مع الحفاظ الصارم على ثبات الشخصية والملابس والإضاءة والبيئة عبر جميع المشاهد (Strict Visual Continuity).\n5. نص تعليق صوتي عربي فصيح، دافئ، ومؤثر (Voiceover Script) يتناسب زمنياً بدقة مع {{ $('Normalize Campaign Input').item.json.targetDurationSeconds }} ثانية عند قراءته بسرعة طبيعية متزنة (حوالي {{ $('Normalize Campaign Input').item.json.sceneCount === 4 ? '65 إلى 75' : '80 إلى 92' }} كلمة عربية مع فواصل تنفس طبيعية).\n\nأخرج النتيجة بصيغة JSON حصراً وفق المخطط التالي تماماً (بدون أي نص خارج JSON):\n{\n  \"campaign_title\": \"عنوان جذاب وقوي للحملة التوعوية بالعربية\",\n  \"psychological_angle\": \"شرح موجز للزاوية السيكولوجية والتسويقية المستخدمة لجذب الانتباه وتحفيز الحفظ والمشاركة\",\n  \"instagram_caption\": \"نص الكابشن الكامل الجاهز للنشر على انستغرام بالعربية، مقسم بفقرات عصرية، يبدأ بخطاف قوي، يليه شرح توعوي علمي مبسط بنقاط، ثم سؤال تفاعلي ودعوة لحفظ البوست ومشاركته (Save & Share CTA)، متبوعاً بـ 15 هاشتاقاً قوياً ومستهدفاً\",\n  \"image_slides\": [\n    {\n      \"slide_number\": 1,\n      \"arabic_headline\": \"العنوان التوعوي الرئيسي لهذه الصورة بالعربية\",\n      \"arabic_subtext\": \"جملة توعوية مكملة ومختصرة\",\n      \"photorealistic_prompt\": \"Ultra-realistic editorial photography, vertical 4:5 Instagram composition, shot on Sony A7R V, 50mm f/1.4 lens, natural cinematic lighting, authentic realistic scene representing [describe exact realistic human/environmental visual metaphor without text overlays], shallow depth of field, 8k resolution, photorealistic skin texture and lighting\"\n    }\n  ],\n  \"reel_voiceover_arabic\": \"النص الكامل للتعليق الصوتي العربي للريلز (متصل وجاهز للقراءة الصوتية المعبرة، مضبوط زمنياً ليمتد على مدار {{ $('Normalize Campaign Input').item.json.targetDurationSeconds }} ثانية)\",\n  \"reel_scenes\": [\n    {\n      \"scene_number\": 1,\n      \"duration_seconds\": 8,\n      \"narrative_role\": \"Hook / Pattern Interrupt (0-8s)\",\n      \"arabic_voiceover_segment\": \"جزء التعليق الصوتي المقابل لهذا المشهد\",\n      \"veo_cinematic_prompt\": \"Vertical 9:16 cinematic photorealistic live-action footage, shot on ARRI Alexa Mini LF, 35mm lens. [Detailed description of consistent character/environment, camera movement, lighting, realistic human expression and action for this 8-second scene, no text on screen, ultra-realistic 4k]\"\n    }\n  ]\n}\n\nتنبيه هام جداً:\n- يجب أن يحتوي مصفوفة \"image_slides\" على {{ $('Normalize Campaign Input').item.json.imageCount }} عناصر بالضبط.\n- يجب أن يحتوي مصفوفة \"reel_scenes\" على {{ $('Normalize Campaign Input').item.json.sceneCount }} مشاهد بالضبط، بحيث يصف كل مشهد في \"veo_cinematic_prompt\" نفس الشخصية/الأجواء بتسلسل بصري مترابط من المشهد الأول حتى المشهد الأخير.\n- في حقل \"veo_cinematic_prompt\" لتوليد الفيديو، لا تصف أطفالاً أو قاصرين تحت سن 20 عاماً (لتجنب فلاتر الأمان في نموذج Veo 3.1)، بل استعمل دائماً شخصيات بالغة (شاب أو شابة بعمر 25-35 عاماً، أو أب/أم/معلم) أو لقطات سينمائية مقربة للأشياء والبيئة المحيطة."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {
+          "maxOutputTokens": 16384
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000010",
+      "name": "Gemini - Marketing & Creative Strategy",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputMeta = $('Normalize Campaign Input').first().json;\nconst driveFolder = $('Create Campaign Folder in Drive').first().json || {};\nconst folderId = driveFolder.id || 'root';\n\nconst geminiRaw = $input.first().json;\nlet rawText = '';\nif (typeof geminiRaw === 'string') {\n  rawText = geminiRaw;\n} else if (geminiRaw?.content?.parts?.[0]?.text) {\n  rawText = geminiRaw.content.parts[0].text;\n} else if (geminiRaw?.text) {\n  rawText = geminiRaw.text;\n} else if (geminiRaw?.output) {\n  rawText = typeof geminiRaw.output === 'string' ? geminiRaw.output : JSON.stringify(geminiRaw.output);\n} else {\n  rawText = JSON.stringify(geminiRaw);\n}\n\nrawText = rawText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/\\s*```$/i, '').trim();\n\nlet strategy;\ntry {\n  strategy = JSON.parse(rawText);\n} catch (err) {\n  const match = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    strategy = JSON.parse(match[0]);\n  } else {\n    throw new Error('Failed to parse Gemini strategy JSON: ' + rawText.slice(0, 300));\n  }\n}\n\nconst campaignTitle = strategy.campaign_title || inputMeta.topic;\nconst psychologicalAngle = strategy.psychological_angle || '';\nconst instagramCaption = strategy.instagram_caption || '';\nconst imageSlides = Array.isArray(strategy.image_slides) ? strategy.image_slides : [];\nconst reelVoiceoverArabic = strategy.reel_voiceover_arabic || '';\nconst reelScenes = Array.isArray(strategy.reel_scenes) ? strategy.reel_scenes : [];\n\nconst escapeHtml = (str) => String(str || '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;');\n\nconst slidesSummary = imageSlides.map((s, idx) =>\n  `   <b>${idx + 1}.</b> ${escapeHtml(s.arabic_headline)} — <i>${escapeHtml(s.arabic_subtext || '')}</i>`\n).join('\\n');\n\nconst scenesSummary = reelScenes.map((s, idx) =>\n  `   <b>المشهد ${idx + 1} (${idx * 8}-${(idx + 1) * 8}ث):</b> ${escapeHtml(s.arabic_voiceover_segment || s.narrative_role)}`\n).join('\\n');\n\nconst telegramStrategyMessage =\n`🎯 <b>خطة الحملة التوعوية الاحترافية جاهزة!</b>\n━━━━━━━━━━━━━━━━━━━━\n📌 <b>عنوان الحملة:</b> ${escapeHtml(campaignTitle)}\n🧠 <b>الزاوية التسويقية (Neuromarketing):</b>\n<i>${escapeHtml(psychologicalAngle)}</i>\n\n📝 <b>كابشن الانستغرام الجاهز للنشر:</b>\n<pre>${escapeHtml(instagramCaption)}</pre>\n\n📸 <b>هيكل الصور التوعوية (${imageSlides.length}):</b>\n${slidesSummary || 'لا يوجد'}\n\n🎬 <b>سيناريو الريلز السينمائي (${inputMeta.targetDurationSeconds} ثانية - 9:16):</b>\n🎙️ <b>التعليق الصوتي:</b>\n<i>\"${escapeHtml(reelVoiceoverArabic)}\"</i>\n\n🎞️ <b>توزيع المشاهد:</b>\n${scenesSummary || 'لا يوجد'}\n━━━━━━━━━━━━━━━━━━━━\n⏳ <i>جاري الآن توليد الملفات البصرية والصوتية ورفعها إلى Google Drive وإرسالها لك تباعاً...</i>`;\n\nconst fullDocumentText =\n`====================================================================\nحملة بوستات وريلز توعوية احترافية (Instagram Awareness Campaign)\n====================================================================\nعنوان الحملة: ${campaignTitle}\nالموضوع: ${inputMeta.topic}\nالمجال والجمهور: ${inputMeta.niche}\nالأسلوب التسويقي: ${inputMeta.marketingStyle}\nالمدة المستهدفة للريلز: ${inputMeta.targetDurationSeconds} ثانية (${inputMeta.sceneCount} مشاهد × 8 ثوانٍ)\n\n--------------------------------------------------------------------\n1. الزاوية السيكولوجية والتسويقية (Neuromarketing Angle)\n--------------------------------------------------------------------\n${psychologicalAngle}\n\n--------------------------------------------------------------------\n2. كابشن انستغرام الجاهز للنشر (Instagram Caption & Hashtags)\n--------------------------------------------------------------------\n${instagramCaption}\n\n--------------------------------------------------------------------\n3. السلايدات والصور التوعوية الواقعية (Image Slides & Prompts)\n--------------------------------------------------------------------\n${imageSlides.map((s, i) => `[صورة ${i + 1}]\nالعنوان: ${s.arabic_headline}\nالنص الفرعي: ${s.arabic_subtext || ''}\nImage Prompt: ${s.photorealistic_prompt}`).join('\\n\\n')}\n\n--------------------------------------------------------------------\n4. سيناريو الريلز والتعليق الصوتي (${inputMeta.targetDurationSeconds}s Reel Script & Veo 3.1 Prompts)\n--------------------------------------------------------------------\nالتعليق الصوتي الكامل (Arabic Voiceover):\n${reelVoiceoverArabic}\n\nالمشاهد السينمائية (Scenes):\n${reelScenes.map((s, i) => `[مشهد ${i + 1} | ${i * 8}s - ${(i + 1) * 8}s | ${s.narrative_role}]\nالنص الصوتي: ${s.arabic_voiceover_segment}\nVeo 3.1 Prompt: ${s.veo_cinematic_prompt}`).join('\\n\\n')}\n`;\n\nconst docBuffer = Buffer.from(fullDocumentText, 'utf8');\nconst binaryDoc = await this.helpers.prepareBinaryData(docBuffer, 'Campaign_Strategy_And_Caption.txt', 'text/plain; charset=utf-8');\n\nreturn [{\n  json: {\n    ...inputMeta,\n    folderId,\n    campaignTitle,\n    psychologicalAngle,\n    instagramCaption,\n    imageSlides,\n    reelVoiceoverArabic,\n    reelScenes,\n    telegramStrategyMessage\n  },\n  binary: {\n    campaignDoc: binaryDoc\n  }\n}];"
+      },
+      "id": "b1010000-0000-4000-8000-000000000011",
+      "name": "Parse Strategy & Prepare Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "campaignDoc",
+        "name": "={{ '00_Campaign_Copy_&_Script.txt' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folderId }}"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000012",
+      "name": "Save Strategy & Caption to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        512,
+        -128
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.telegramStrategyMessage }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000013",
+      "name": "Send Strategy & Caption to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        64
+      ],
+      "webhookId": "01c0c235-cabb-515c-89e3-66513353cadd",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gen-images",
+              "leftValue": "={{ $json.generateImages }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000014",
+      "name": "Should Generate Images?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nconst slides = plan.imageSlides || [];\nreturn slides.map((s, idx) => ({\n  json: {\n    slideIndex: idx + 1,\n    totalSlides: slides.length,\n    slideTitle: s.arabic_headline || `صورة توعوية ${idx + 1}`,\n    slideSubtext: s.arabic_subtext || '',\n    imagePrompt: s.photorealistic_prompt,\n    chatId: plan.chatId,\n    folderId: plan.folderId,\n    campaignTitle: plan.campaignTitle\n  }\n}));"
+      },
+      "id": "b1010000-0000-4000-8000-000000000015",
+      "name": "Split Image Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000016",
+      "name": "Loop Image Generation",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-image-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.1-flash-image-preview (Nano Banana 2)"
+        },
+        "prompt": "={{ $json.imagePrompt }}",
+        "options": {
+          "binaryPropertyOutput": "data"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000017",
+      "name": "Gemini - Generate Realistic Image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1184,
+        192
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ 'Slide_' + $('Loop Image Generation').item.json.slideIndex + '_Awareness.jpg' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Image Generation').item.json.folderId }}"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000018",
+      "name": "Upload Image to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1408,
+        96
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Loop Image Generation').item.json.chatId }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ '📸 <b>صورة توعوية (' + $('Loop Image Generation').item.json.slideIndex + '/' + $('Loop Image Generation').item.json.totalSlides + ')</b>\\n📌 <b>' + $('Loop Image Generation').item.json.slideTitle + '</b>\\n' + ($('Loop Image Generation').item.json.slideSubtext || '') }}",
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000019",
+      "name": "Send Image to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1408,
+        288
+      ],
+      "webhookId": "1730af67-5cc3-5736-b375-48b55fdefb6b",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "seconds"
+      },
+      "id": "b1010000-0000-4000-8000-000000000020",
+      "name": "Wait Between Images",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1632,
+        352
+      ],
+      "webhookId": "wait-between-images"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gen-reels",
+              "leftValue": "={{ $json.generateReels }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000021",
+      "name": "Should Generate Reels?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'اقرأ هذا النص التوعوي بصوت عربي فصيح، دافئ، واثق، ومؤثر كإعلان توعوي احترافي:\\n\\n' + $json.reelVoiceoverArabic }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Orus' } } } } }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000022",
+      "name": "Generate Arabic Voiceover (Gemini TTS)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        736,
+        768
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Parse Strategy & Prepare Plan').first().json;\nconst ttsResp = $input.first().json || {};\nconst voiceoverBase64 = ttsResp?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || '';\n\n// Sanitize minor/child references so Veo 3.1 safety filter never rejects a scene\nfunction sanitizeForVeo(promptStr) {\n  return String(promptStr || '')\n    .replace(/\\b(\\d+[\\s-]year[\\s-]old\\s+(?:boy|girl|child|kid)|child|children|kid|kids|young\\s+boy|young\\s+girl|little\\s+boy|little\\s+girl|minor|teenager|toddler|infant|baby)\\b/gi, '25-year-old young adult')\n    .replace(/\\b(boy|girl)\\b/gi, 'young adult');\n}\n\nconst scenes = plan.reelScenes || [];\nreturn scenes.map((s, idx) => ({\n  json: {\n    sceneNumber: idx + 1,\n    totalScenes: scenes.length,\n    narrativeRole: s.narrative_role || `Scene ${idx + 1}`,\n    voiceoverSegment: s.arabic_voiceover_segment || '',\n    veoPrompt: sanitizeForVeo(s.veo_cinematic_prompt),\n    voiceoverBase64,\n    chatId: plan.chatId,\n    folderId: plan.folderId,\n    campaignTitle: plan.campaignTitle,\n    targetDurationSeconds: plan.targetDurationSeconds\n  }\n}));"
+      },
+      "id": "b1010000-0000-4000-8000-000000000023",
+      "name": "Split Reel Scenes (32-40s)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000024",
+      "name": "Loop Video Scenes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1184,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "modelId": {
+          "__rl": true,
+          "value": "models/veo-3.1-fast-generate-preview",
+          "mode": "list",
+          "cachedResultName": "models/veo-3.1-fast-generate-preview"
+        },
+        "prompt": "={{ $json.veoPrompt }}",
+        "returnAs": "url",
+        "options": {
+          "sampleCount": 1,
+          "durationSeconds": 8,
+          "aspectRatio": "9:16"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000025",
+      "name": "Veo 3.1 - Generate 8s Realistic Scene",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1408,
+        880
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const sceneMeta = $('Loop Video Scenes').first().json;\nconst veoOut = $input.first().json || {};\nreturn [{\n  json: {\n    ...sceneMeta,\n    videoUrl: veoOut.url || ''\n  }\n}];"
+      },
+      "id": "b1010000-0000-4000-8000-000000000026",
+      "name": "Record Scene URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "seconds"
+      },
+      "id": "b1010000-0000-4000-8000-000000000027",
+      "name": "Wait Between Scenes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1856,
+        960
+      ],
+      "webhookId": "wait-between-scenes"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst first = items[0]?.json || $('Parse Strategy & Prepare Plan').first().json;\nconst scenes = items\n  .map(item => ({\n    sceneNumber: item.json.sceneNumber,\n    url: item.json.videoUrl\n  }))\n  .filter(s => Boolean(s.url));\n\nreturn [{\n  json: {\n    chatId: first.chatId,\n    folderId: first.folderId,\n    campaignTitle: first.campaignTitle,\n    totalDuration: scenes.length * 8,\n    voiceoverBase64: first.voiceoverBase64 || '',\n    scenes\n  }\n}];"
+      },
+      "id": "b1010000-0000-4000-8000-000000000028",
+      "name": "Prepare Reel Stitch Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5688/stitch-reel",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ scenes: $json.scenes, voiceoverBase64: $json.voiceoverBase64 }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 240000
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000029",
+      "name": "FFmpeg - Stitch 32-40s Reel + Voiceover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1632,
+        592
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "name": "={{ 'Awareness_Reel_' + $('Prepare Reel Stitch Payload').item.json.totalDuration + 's_9x16.mp4' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare Reel Stitch Payload').item.json.folderId }}"
+        },
+        "options": {}
+      },
+      "id": "b1010000-0000-4000-8000-000000000030",
+      "name": "Upload Final Reel to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1856,
+        496
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{ $('Prepare Reel Stitch Payload').item.json.chatId }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ '🎬 <b>فيديو الريلز التوعوي الجاهز للنشر (' + $('Prepare Reel Stitch Payload').item.json.totalDuration + ' ثانية - 9:16)</b>\\n📌 <b>' + $('Prepare Reel Stitch Payload').item.json.campaignTitle + '</b>\\n🎙️ <i>مُدمج بالتعليق الصوتي العربي الاحترافي ومؤرشف في Google Drive</i>' }}",
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "b1010000-0000-4000-8000-000000000031",
+      "name": "Send Final Reel to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        688
+      ],
+      "webhookId": "5b5c1e6b-e850-5787-a121-be4db28ff92f",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Awareness Campaign Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Campaign Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Is Help Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Help Command?": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Help Guide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Ack": {
+      "main": [
+        [
+          {
+            "node": "Normalize Campaign Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Campaign Input": {
+      "main": [
+        [
+          {
+            "node": "Create Campaign Folder in Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Campaign Folder in Drive": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Marketing & Creative Strategy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Marketing & Creative Strategy": {
+      "main": [
+        [
+          {
+            "node": "Parse Strategy & Prepare Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Strategy & Prepare Plan": {
+      "main": [
+        [
+          {
+            "node": "Save Strategy & Caption to Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Strategy & Caption to Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Generate Images?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Generate Reels?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Generate Images?": {
+      "main": [
+        [
+          {
+            "node": "Split Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Split Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "Loop Image Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Image Generation": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Gemini - Generate Realistic Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Generate Realistic Image": {
+      "main": [
+        [
+          {
+            "node": "Upload Image to Google Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Image to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Image to Telegram": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Images": {
+      "main": [
+        [
+          {
+            "node": "Loop Image Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Generate Reels?": {
+      "main": [
+        [
+          {
+            "node": "Generate Arabic Voiceover (Gemini TTS)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Generate Arabic Voiceover (Gemini TTS)": {
+      "main": [
+        [
+          {
+            "node": "Split Reel Scenes (32-40s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Reel Scenes (32-40s)": {
+      "main": [
+        [
+          {
+            "node": "Loop Video Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Video Scenes": {
+      "main": [
+        [
+          {
+            "node": "Prepare Reel Stitch Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Veo 3.1 - Generate 8s Realistic Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Veo 3.1 - Generate 8s Realistic Scene": {
+      "main": [
+        [
+          {
+            "node": "Record Scene URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Scene URL": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Scenes": {
+      "main": [
+        [
+          {
+            "node": "Loop Video Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Reel Stitch Payload": {
+      "main": [
+        [
+          {
+            "node": "FFmpeg - Stitch 32-40s Reel + Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FFmpeg - Stitch 32-40s Reel + Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Upload Final Reel to Google Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Final Reel to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

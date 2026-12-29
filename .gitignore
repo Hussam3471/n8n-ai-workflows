@@ -1,0 +1,38 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+credentials*.json
+
+# n8n local data / exports with real data
+.n8n/
+*.sqlite
+*.db
+*_with_credentials.json
+*.local.json
+
+# Media produced while testing
+*.mp4
+*.mov
+*.mp3
+*.wav
+*.m4a
+*.ogg

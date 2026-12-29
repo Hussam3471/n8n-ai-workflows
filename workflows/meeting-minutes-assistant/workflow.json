@@ -1,0 +1,563 @@
+{
+  "name": "AI Meeting Minutes Assistant (Drive + Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DRIVE_FOLDER_ID"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "id": "drive-trigger-id",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        112,
+        80
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c_name",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": ".*\\.(mp3|m4a|wav|ogg|aac|opus|flac|webm|m4b)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "filter-drive-audio-id",
+      "name": "Is Drive File Audio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "download-drive-audio-id",
+      "name": "Download from Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        720,
+        -80
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ '🎙️ <b>تم اكتشاف تسجيل اجتماع جديد في Google Drive:</b>\\n📁 <i>' + $('Is Drive File Audio?').item.json.name + '</i>\\n\\n⏳ جاري تحميل الملف الصوتي من درايف وتحليله بالكامل عبر Google Gemini... سأرسل لك المحضر الرسمي هنا فور الانتهاء.' }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "send-drive-notice-id",
+      "name": "Notice: Processing Drive File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        96
+      ],
+      "webhookId": "bdcb34ee-e59e-509c-88e9-0c41e31bf58f",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "telegram-trigger-id",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        112,
+        368
+      ],
+      "webhookId": "meetings-telegram-webhook",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first()?.json?.message;\n\nif (!msg) {\n  return [{ json: { hasAudio: false, reason: 'no_message' } }];\n}\n\nconst chatId = msg.chat?.id || 'YOUR_TELEGRAM_CHAT_ID';\nconst senderName = msg.from?.first_name || 'الزميل';\nconst messageId = msg.message_id;\n\nlet fileId = null;\nlet fileType = null;\nlet fileName = 'meeting_recording.mp3';\nlet fileSize = 0;\n\nif (msg.voice) {\n  fileId = msg.voice.file_id;\n  fileType = 'voice';\n  fileName = 'voice_' + Date.now() + '.ogg';\n  fileSize = msg.voice.file_size || 0;\n} else if (msg.audio) {\n  fileId = msg.audio.file_id;\n  fileType = 'audio';\n  fileName = msg.audio.file_name || ('audio_' + Date.now() + '.mp3');\n  fileSize = msg.audio.file_size || 0;\n} else if (msg.document && (msg.document.mime_type?.startsWith('audio/') || /\\.(mp3|wav|m4a|ogg|aac|flac|webm|opus)$/i.test(msg.document.file_name || ''))) {\n  fileId = msg.document.file_id;\n  fileType = 'document';\n  fileName = msg.document.file_name || ('file_' + Date.now() + '.mp3');\n  fileSize = msg.document.file_size || 0;\n}\n\nconst MAX_TG_BYTES = 20 * 1024 * 1024; // 20 MB\nconst isTooBig = fileSize > MAX_TG_BYTES;\nconst fileSizeMB = (fileSize / (1024 * 1024)).toFixed(1);\n\nreturn [{\n  json: {\n    hasAudio: !!fileId,\n    isTooBig: isTooBig,\n    fileSizeMB: fileSizeMB,\n    fileId: fileId,\n    fileType: fileType,\n    fileName: fileName,\n    fileSize: fileSize,\n    chatId: chatId,\n    messageId: messageId,\n    senderName: senderName\n  }\n}];"
+      },
+      "id": "filter-tg-audio-id",
+      "name": "Filter & Extract Audio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.hasAudio }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "leftValue": "={{ $json.isTooBig }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.hasAudio }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "leftValue": "={{ $json.isTooBig }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-tg-audio-id",
+      "name": "Check Audio & Size",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        592,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "🎙️ <b>تم استلام التسجيل بنجاح!</b>\n\n⏳ جاري تحميل الملف واستماعه وتحليله بدقة عبر Google Gemini...\nسأرسل لك الملخص والمحضر الرسمي فور الانتهاء.",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "send-tg-ack-id",
+      "name": "Send Acknowledgment",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        240
+      ],
+      "webhookId": "13426109-0a26-5936-998c-2abf920b6646",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ '⚠️ <b>حجم هذا الملف (' + $json.fileSizeMB + ' ميغابايت) يتجاوز الحد الأقصى لبوتات تلغرام (20 ميغابايت)!</b>\\n\\n🚀 <b>الحل المباشر والسهل:</b>\\nضع هذا الملف في حسابك على <b>Google Drive</b>، وسيقوم النظام فوراً بسحبه وتحليله وإرسال التقرير الكامل لك هنا على تلغرام!\\n\\n💡 <i>(أو أرسله كرسالة صوتية Voice Note مسجلة من تلغرام مباشرة)</i>' }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "send-tg-too-big-id",
+      "name": "Send Too Big Warning",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        400
+      ],
+      "webhookId": "1009b625-de36-51b3-9a56-9d76438a7ebf",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "👋 أهلاً بك في المساعد الذكي للاجتماعات!\n\n🎙️ لتفريغ أي اجتماع:\n1️⃣ أرسل تسجيل صوتي مباشر (Voice Note) هنا في الشات.\n2️⃣ أو ارفع ملف التسجيل الصوتي إلى Google Drive وسأرسل لك التحليل والمحضر هنا فوراً!",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "send-tg-help-id",
+      "name": "Send Help Guide",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        544
+      ],
+      "webhookId": "d3f6e4c2-e81a-5919-b992-b730f14abb1e",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Filter & Extract Audio').item.json.fileId }}",
+        "additionalFields": {}
+      },
+      "id": "download-tg-audio-id",
+      "name": "Download Audio File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        240
+      ],
+      "webhookId": "917a90fa-4244-57b9-99ba-6a4c3ca0f60b",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.8-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.8-flash"
+        },
+        "text": "أنت خبير توثيق وإدارة اجتماعات تنفيذية محترف.\nاستمع إلى هذا التسجيل الصوتي للاجتماع بتركيز كامل ودقة متناهية.\nملاحظة: التسجيل قد يكون باللغة العربية الفصحى أو بلهجة محكية (شامية، خليجية، مصرية، مغاربية...) مع مصطلحات تقنية أو إنجليزية.\n\nالمطلوب منك تفريغ النقاط الجوهرية واستخراج تقرير شامل ودقيق للغاية، وإرجاع النتيجة بتنسيق JSON حصراً ودون أي مقدمات أو شروحات خارج كود الـ JSON:\n\n{\n  \"meetingTitle\": \"عنوان دقيق ومعبر عن موضوع الاجتماع الرئيسي\",\n  \"meetingDate\": \"تاريخ الاجتماع إن ذُكر أو تقديري\",\n  \"duration\": \"المدة التقريبية للاجتماع\",\n  \"attendees\": [\"أسماء أو صفات الأشخاص المشاركين في الاجتماع\"],\n  \"executiveSummary\": \"ملخص تنفيذي مركز وشامل يوضح سياق الاجتماع، الغرض منه، وأهم ما تم التوصل إليه في 3-5 أسطر متماسكة\",\n  \"discussionTopics\": [\n    {\n      \"topic\": \"عنوان المحور أو الموضوع\",\n      \"summary\": \"تفصيل ما تم نقاشه والآراء والحلول المقترحة بشكل منظم\"\n    }\n  ],\n  \"decisionsMade\": [\n    \"القرار الأول الذي تم الاتفاق عليه بشكل نهائي ومؤكد\",\n    \"القرار الثاني...\"\n  ],\n  \"pendingDecisions\": [\n    \"المسألة أو القرار المعلق أو المؤجل، مع توضيح سبب التأجيل أو الشرط المطلوب لحسمه\"\n  ],\n  \"actionItems\": [\n    {\n      \"task\": \"المهمة المطلوبة بدقة ووضوح\",\n      \"assignee\": \"الشخص أو الفريق المسؤول (أو 'غير محدد')\",\n      \"deadline\": \"الموعد النهائي لتسليم المهمة إن تم ذكره (أو 'غير محدد')\"\n    }\n  ],\n  \"nextSteps\": \"التوصيات والخطوات القادمة وموعد الاجتماع القادم إن حُدد\"\n}\n\nاحرص على ألا تترك أي قرار أو مهمة ذُكرت في التسجيل دون توثيقها، وتأكد أن الـ JSON صالح وصحيح 100%.",
+        "inputType": "binary",
+        "options": {
+          "maxOutputTokens": 8192
+        }
+      },
+      "id": "gemini-audio-id",
+      "name": "Gemini - Analyze Audio",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nlet rawText = '';\n\nif (item.json?.content?.parts?.[0]?.text) {\n  rawText = item.json.content.parts[0].text;\n} else if (item.json?.text) {\n  rawText = item.json.text;\n} else if (typeof item.json === 'string') {\n  rawText = item.json;\n} else {\n  rawText = JSON.stringify(item.json);\n}\n\nlet cleanedJson = rawText.trim();\ncleanedJson = cleanedJson.replace(/^\\`\\`\\`json\\s*/i, '').replace(/\\s*\\`\\`\\`$/i, '').trim();\n\nlet data = {};\ntry {\n  data = JSON.parse(cleanedJson);\n} catch (e) {\n  const match = cleanedJson.match(/\\{[\\s\\S]*\\}/);\n  if (match) {\n    try {\n      data = JSON.parse(match[0]);\n    } catch (err) {\n      data = {\n        meetingTitle: 'محضر اجتماع',\n        executiveSummary: rawText,\n        decisionsMade: [],\n        pendingDecisions: [],\n        actionItems: []\n      };\n    }\n  } else {\n    data = {\n      meetingTitle: 'محضر اجتماع',\n      executiveSummary: rawText,\n      decisionsMade: [],\n      pendingDecisions: [],\n      actionItems: []\n    };\n  }\n}\n\nconst title = data.meetingTitle || 'محضر اجتماع رسمي';\nconst date = data.meetingDate || new Date().toLocaleDateString('ar-EG');\nconst duration = data.duration || 'غير محدد';\nconst attendees = Array.isArray(data.attendees) ? data.attendees : [];\nconst summary = data.executiveSummary || 'لا يوجد ملخص متاح.';\nconst topics = Array.isArray(data.discussionTopics) ? data.discussionTopics : [];\nconst decisions = Array.isArray(data.decisionsMade) ? data.decisionsMade : [];\nconst pending = Array.isArray(data.pendingDecisions) ? data.pendingDecisions : [];\nconst actionItems = Array.isArray(data.actionItems) ? data.actionItems : [];\nconst nextSteps = data.nextSteps || '';\n\nlet tgMsg = '📋 <b>محضر اجتماع: ' + title + '</b>\\n';\ntgMsg += '📅 <b>التاريخ:</b> ' + date + ' | ⏱️ <b>المدة:</b> ' + duration + '\\n';\nif (attendees.length > 0) {\n  tgMsg += '👥 <b>الحاضرون:</b> ' + attendees.join('، ') + '\\n';\n}\ntgMsg += '\\n📌 <b>الملخص التنفيذي:</b>\\n' + summary + '\\n\\n';\n\nif (decisions.length > 0) {\n  tgMsg += '✅ <b>القرارات المتخذة (' + decisions.length + '):</b>\\n';\n  decisions.forEach((d, i) => {\n    tgMsg += '  ' + (i + 1) + '. ' + d + '\\n';\n  });\n  tgMsg += '\\n';\n}\n\nif (pending.length > 0) {\n  tgMsg += '⏳ <b>القرارات المعلقة / المؤجلة:</b>\\n';\n  pending.forEach(p => {\n    tgMsg += '  • ' + p + '\\n';\n  });\n  tgMsg += '\\n';\n}\n\nif (actionItems.length > 0) {\n  tgMsg += '🎯 <b>المهام والتكليفات المطلوبة:</b>\\n';\n  actionItems.forEach(item => {\n    const task = item.task || 'مهمة';\n    const assignee = item.assignee || 'غير محدد';\n    const deadline = item.deadline || 'غير محدد';\n    tgMsg += '  ▫️ <b>' + task + '</b>\\n     👤 المسؤول: ' + assignee + ' | ⏰ الموعد: ' + deadline + '\\n';\n  });\n  tgMsg += '\\n';\n}\n\nif (nextSteps) {\n  tgMsg += '🔄 <b>الخطوات القادمة:</b> ' + nextSteps + '\\n\\n';\n}\n\ntgMsg += '📎 <i>تم إرفاق المستند الكامل لمحضر الاجتماع بالتفصيل في الملف أدناه.</i>';\n\nlet html = '<!DOCTYPE html>\\n<html xmlns:o=\\'urn:schemas-microsoft-com:office:office\\' xmlns:w=\\'urn:schemas-microsoft-com:office:word\\' xmlns=\\'http://www.w3.org/TR/REC-html40\\'>\\n<head>\\n<meta charset=\\'utf-8\\'>\\n';\nhtml += '<title>' + title + '</title>\\n';\nhtml += '<style>\\n';\nhtml += '  @page { size: A4; margin: 2.5cm; }\\n';\nhtml += '  body { font-family: \\'Segoe UI\\', Tahoma, Arial, sans-serif; direction: rtl; text-align: right; margin: 30px; color: #202124; line-height: 1.7; background-color: #ffffff; }\\n';\nhtml += '  .header { border-bottom: 3px solid #1a73e8; padding-bottom: 15px; margin-bottom: 25px; }\\n';\nhtml += '  .title { color: #1a73e8; font-size: 26px; font-weight: bold; margin: 0 0 10px 0; }\\n';\nhtml += '  .meta-card { background-color: #f8f9fa; border: 1px solid #e8eaed; border-right: 5px solid #1a73e8; padding: 14px 20px; margin-bottom: 25px; border-radius: 6px; }\\n';\nhtml += '  .meta-item { margin-left: 25px; font-size: 14px; }\\n';\nhtml += '  .meta-label { font-weight: bold; color: #5f6368; }\\n';\nhtml += '  .section-title { color: #1a73e8; font-size: 19px; font-weight: bold; margin-top: 30px; margin-bottom: 12px; border-bottom: 2px solid #e8eaed; padding-bottom: 6px; }\\n';\nhtml += '  .summary-box { background-color: #e8f0fe; border: 1px solid #d2e3fc; padding: 16px 20px; border-radius: 8px; color: #174ea6; font-size: 15px; margin-bottom: 25px; }\\n';\nhtml += '  .decision-item { background-color: #e6f4ea; border-right: 4px solid #137333; padding: 10px 16px; margin-bottom: 10px; border-radius: 4px; color: #137333; font-weight: 500; }\\n';\nhtml += '  .pending-item { background-color: #fef7e0; border-right: 4px solid #b06000; padding: 10px 16px; margin-bottom: 10px; border-radius: 4px; color: #b06000; }\\n';\nhtml += '  table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 25px; }\\n';\nhtml += '  th { background-color: #1a73e8; color: #ffffff; padding: 12px; text-align: right; font-size: 14px; }\\n';\nhtml += '  td { border: 1px solid #dadce0; padding: 10px 12px; font-size: 13.5px; text-align: right; }\\n';\nhtml += '  tr:nth-child(even) { background-color: #f8f9fa; }\\n';\nhtml += '  .topic-card { background-color: #ffffff; border: 1px solid #dadce0; border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; }\\n';\nhtml += '  .topic-title { font-weight: bold; color: #202124; font-size: 16px; margin-bottom: 6px; }\\n';\nhtml += '  .footer { margin-top: 45px; padding-top: 15px; border-top: 1px solid #dadce0; font-size: 12px; color: #70757a; text-align: center; }\\n';\nhtml += '</style>\\n</head>\\n<body>\\n';\n\nhtml += '<div class=\\'header\\'>\\n';\nhtml += '  <div class=\\'title\\'>📋 محضر اجتماع: ' + title + '</div>\\n';\nhtml += '</div>\\n';\n\nhtml += '<div class=\\'meta-card\\'>\\n';\nhtml += '  <span class=\\'meta-item\\'><span class=\\'meta-label\\'>📅 التاريخ: </span>' + date + '</span>\\n';\nhtml += '  <span class=\\'meta-item\\'><span class=\\'meta-label\\'>⏱️ المدة: </span>' + duration + '</span>\\n';\nif (attendees.length > 0) {\n  html += '  <div style=\\'margin-top: 8px;\\'><span class=\\'meta-label\\'>👥 المشاركون: </span>' + attendees.join('، ') + '</div>\\n';\n}\nhtml += '</div>\\n';\n\nhtml += '<div class=\\'section-title\\'>📌 الملخص التنفيذي</div>\\n';\nhtml += '<div class=\\'summary-box\\'>' + summary + '</div>\\n';\n\nif (topics.length > 0) {\n  html += '<div class=\\'section-title\\'>💬 محاور وجلسات النقاش</div>\\n';\n  topics.forEach(t => {\n    html += '<div class=\\'topic-card\\'>\\n';\n    html += '  <div class=\\'topic-title\\'>▫️ ' + (t.topic || 'محور') + '</div>\\n';\n    html += '  <div>' + (t.summary || '') + '</div>\\n';\n    html += '</div>\\n';\n  });\n}\n\nif (decisions.length > 0) {\n  html += '<div class=\\'section-title\\'>✅ القرارات المتخذة</div>\\n';\n  decisions.forEach(d => {\n    html += '<div class=\\'decision-item\\'>✔️ ' + d + '</div>\\n';\n  });\n}\n\nif (pending.length > 0) {\n  html += '<div class=\\'section-title\\'>⏳ القرارات المعلقة أو المؤجلة</div>\\n';\n  pending.forEach(p => {\n    html += '<div class=\\'pending-item\\'>⌛ ' + p + '</div>\\n';\n  });\n}\n\nif (actionItems.length > 0) {\n  html += '<div class=\\'section-title\\'>🎯 جدول المهام والتكليفات (Action Items)</div>\\n';\n  html += '<table>\\n<thead>\\n<tr><th>#</th><th>المهمة المطلوبة</th><th>المسؤول</th><th>الموعد النهائي</th></tr>\\n</thead>\\n<tbody>\\n';\n  actionItems.forEach((item, idx) => {\n    html += '<tr><td>' + (idx + 1) + '</td><td>' + (item.task || '') + '</td><td><b>' + (item.assignee || 'غير محدد') + '</b></td><td>' + (item.deadline || 'غير محدد') + '</td></tr>\\n';\n  });\n  html += '</tbody>\\n</table>\\n';\n}\n\nif (nextSteps) {\n  html += '<div class=\\'section-title\\'>🔄 الخطوات القادمة والمتابعة</div>\\n';\n  html += '<p>' + nextSteps + '</p>\\n';\n}\n\nhtml += '<div class=\\'footer\\'>تم إنشاء وتوثيق هذا المحضر آلياً عبر n8n & Google Gemini • ' + new Date().toLocaleDateString('ar-EG') + '</div>\\n';\nhtml += '</body>\\n</html>';\n\nconst cleanTitle = title.replace(/[/\\\\?%*:|\"<>]/g, '_').slice(0, 40);\nconst docFileName = cleanTitle + '_' + Date.now() + '.doc';\n\nconst binaryData = await this.helpers.prepareBinaryData(\n  Buffer.from(html, 'utf8'),\n  docFileName,\n  'application/msword'\n);\n\nreturn [{\n  json: {\n    meetingTitle: title,\n    meetingDate: date,\n    telegramMessage: tgMsg,\n    fileName: docFileName\n  },\n  binary: {\n    data: binaryData\n  }\n}];"
+      },
+      "id": "build-doc-id",
+      "name": "Build Summary & Document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Filter & Extract Audio').isExecuted ? $('Filter & Extract Audio').first().json.chatId : 'YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "={{ $json.telegramMessage }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "send-summary-id",
+      "name": "Send Telegram Summary",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1984,
+        64
+      ],
+      "webhookId": "238a6533-3b59-580f-a6e4-2eb699267a8b",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Filter & Extract Audio').isExecuted ? $('Filter & Extract Audio').first().json.chatId : 'YOUR_TELEGRAM_CHAT_ID' }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ '📎 محضر اجتماع رسمي: ' + $json.meetingTitle + ' (جاهز للفتح في Word أو الطباعة)' }}"
+        }
+      },
+      "id": "send-doc-id",
+      "name": "Send Meeting Document",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1984,
+        224
+      ],
+      "webhookId": "0588feba-4ad3-579c-be38-bcaffff68cab",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Drive File Audio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Drive File Audio?": {
+      "main": [
+        [
+          {
+            "node": "Download from Google Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notice: Processing Drive File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download from Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Analyze Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter & Extract Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Extract Audio": {
+      "main": [
+        [
+          {
+            "node": "Check Audio & Size",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Audio & Size": {
+      "main": [
+        [
+          {
+            "node": "Send Acknowledgment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Too Big Warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Help Guide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Acknowledgment": {
+      "main": [
+        [
+          {
+            "node": "Download Audio File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Audio File": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Analyze Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Analyze Audio": {
+      "main": [
+        [
+          {
+            "node": "Build Summary & Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Summary & Document": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Summary",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Meeting Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
