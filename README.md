@@ -62,7 +62,7 @@ Each workflow folder contains the importable `workflow.json` and a README with a
 ### Install & run
 
 ```bash
-git clone https://github.com/USERNAME/n8n-ai-workflows.git
+git clone https://github.com/Hussam3471/n8n-ai-workflows.git
 cd n8n-ai-workflows
 npx n8n            # or use Docker – see docs/SETUP.md
 ```
@@ -116,4 +116,4 @@ Released under the [MIT License](LICENSE).
 
 ## Author
 
-Hussam Orabi — [GitHub](https://github.com/USERNAME) · [LinkedIn](LINKEDIN_URL)
+Hussam Orabi — [GitHub](https://github.com/Hussam3471) · [LinkedIn](https://www.linkedin.com/in/hussam-orabi-947a31197/)
